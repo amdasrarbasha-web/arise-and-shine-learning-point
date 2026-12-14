@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v18 - Native Android Background Notifications
-const CACHE_NAME = 'arise-shine-v18-bgnotif';
+// Arise and Shine Learning Point Service Worker v19 - Full Native Offline, Biometric, UPI & PDF
+const CACHE_NAME = 'arise-shine-v19-native';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',

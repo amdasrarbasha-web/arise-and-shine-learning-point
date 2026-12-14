@@ -66,6 +66,61 @@ export async function registerNativeDeviceToken() {
   return false;
 }
 
+export function saveOfflineCache(key, data) {
+  try {
+    const str = JSON.stringify(data);
+    localStorage.setItem(`aslp_cache_${key}`, str);
+    if (typeof window !== 'undefined' && window.AriseNativeApp?.saveOfflineData) {
+      window.AriseNativeApp.saveOfflineData(key, str);
+    }
+  } catch (e) {}
+}
+
+export function loadOfflineCache(key) {
+  try {
+    if (typeof window !== 'undefined' && window.AriseNativeApp?.loadOfflineData) {
+      const nativeVal = window.AriseNativeApp.loadOfflineData(key);
+      if (nativeVal) return JSON.parse(nativeVal);
+    }
+    const localVal = localStorage.getItem(`aslp_cache_${key}`);
+    return localVal ? JSON.parse(localVal) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function isBiometricAvailable() {
+  try {
+    return Boolean(typeof window !== 'undefined' && window.AriseNativeApp?.isBiometricAvailable?.());
+  } catch (e) {
+    return false;
+  }
+}
+
+export function promptBiometricAuth(title, subtitle) {
+  return new Promise((resolve) => {
+    if (!isBiometricAvailable() || !window.AriseNativeApp?.authenticateBiometric) {
+      resolve(false);
+      return;
+    }
+    window.onNativeBiometricResult = (ok) => {
+      delete window.onNativeBiometricResult;
+      resolve(Boolean(ok));
+    };
+    window.AriseNativeApp.authenticateBiometric(title, subtitle);
+  });
+}
+
+export function generateNativePdfReport(filename, title, lines) {
+  try {
+    if (typeof window !== 'undefined' && window.AriseNativeApp?.generatePdfReport) {
+      return window.AriseNativeApp.generatePdfReport(filename, title, JSON.stringify(lines));
+    }
+  } catch (e) {}
+  window.print();
+  return true;
+}
+
 export async function subscribeToPushNotifications() {
   if (isNativeAndroidApp()) {
     try {

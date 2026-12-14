@@ -1,6 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { apiFetch, subscribeToPushNotifications, isNativeAndroidApp, triggerNativeNotification, registerNativeDeviceToken } from '../utils/api';
+import {
+  apiFetch,
+  subscribeToPushNotifications,
+  isNativeAndroidApp,
+  triggerNativeNotification,
+  registerNativeDeviceToken,
+  saveOfflineCache,
+  loadOfflineCache,
+  isBiometricAvailable,
+  promptBiometricAuth,
+  generateNativePdfReport
+} from '../utils/api';
 import AttendanceCalendar from './AttendanceCalendar';
 import { 
   School, 
@@ -195,6 +206,21 @@ export default function StudentApp({
     return 'prompt';
   });
   const [pushFeedback, setPushFeedback] = useState('');
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
+  const [biometricEnabled, setBiometricEnabled] = useState(() => {
+    try { return localStorage.getItem('aslp_biometric_lock') === '1'; } catch (e) { return false; }
+  });
+  const [isBiometricLocked, setIsBiometricLocked] = useState(() => {
+    try { return isBiometricAvailable() && localStorage.getItem('aslp_biometric_lock') === '1'; } catch (e) { return false; }
+  });
+
+  useEffect(() => {
+    if (isBiometricLocked) {
+      promptBiometricAuth('Unlock Student Portal', 'Use Fingerprint or Face ID').then((ok) => {
+        if (ok) setIsBiometricLocked(false);
+      });
+    }
+  }, [isBiometricLocked]);
 
   useEffect(() => {
     setCurrentStudent(student || null);
@@ -261,18 +287,25 @@ export default function StudentApp({
         apiFetch('/api/assignments/today')
       ]);
 
+      let anyNetworkSuccess = false;
       if (studRes.ok) {
+        anyNetworkSuccess = true;
         const studData = await studRes.json();
         setCurrentStudent(studData);
+        saveOfflineCache(`student_${studentId}`, studData);
         if (onStudentUpdate) onStudentUpdate(studData);
       }
       if (asgnRes.ok) {
+        anyNetworkSuccess = true;
         const asgnData = await asgnRes.json();
         setDailyAssignment(asgnData);
+        saveOfflineCache(`asgn_${studentId}`, asgnData);
         setSelectedAsgnSubject((prev) => prev || asgnData.subjects?.[0]?.subject || '');
       }
       if (annRes.ok) {
+        anyNetworkSuccess = true;
         const anns = await annRes.json();
+        saveOfflineCache('announcements', anns);
         if (anns.length > 0) {
           if (lastAnnIdRef.current && lastAnnIdRef.current !== anns[0].id && 'Notification' in window && Notification.permission === 'granted') {
             const title = `📢 ${anns[0].title}`;
@@ -287,10 +320,30 @@ export default function StudentApp({
         }
         setAnnouncementsList(anns);
       }
-      if (hwRes.ok) setHomeworksList(await hwRes.json());
-      if (fbRes.ok) setFeedbacksList(await fbRes.json());
+      if (hwRes.ok) {
+        const hw = await hwRes.json();
+        setHomeworksList(hw);
+        saveOfflineCache(`hw_${studentId}`, hw);
+      }
+      if (fbRes.ok) {
+        const fb = await fbRes.json();
+        setFeedbacksList(fb);
+        saveOfflineCache(`fb_${studentId}`, fb);
+      }
+      setIsOfflineMode(!anyNetworkSuccess);
     } catch (err) {
-      console.error('Failed to sync student data:', err);
+      console.error('Failed to sync student data, loading offline SQLite cache:', err);
+      setIsOfflineMode(true);
+      const cachedStud = loadOfflineCache(`student_${studentId}`);
+      if (cachedStud) setCurrentStudent(cachedStud);
+      const cachedAsgn = loadOfflineCache(`asgn_${studentId}`);
+      if (cachedAsgn) setDailyAssignment(cachedAsgn);
+      const cachedAnns = loadOfflineCache('announcements');
+      if (cachedAnns) setAnnouncementsList(cachedAnns);
+      const cachedHw = loadOfflineCache(`hw_${studentId}`);
+      if (cachedHw) setHomeworksList(cachedHw);
+      const cachedFb = loadOfflineCache(`fb_${studentId}`);
+      if (cachedFb) setFeedbacksList(cachedFb);
     } finally {
       setIsLoadingData(false);
     }
@@ -732,16 +785,55 @@ export default function StudentApp({
               </span>
             </div>
           </div>
-          {pushStatus !== 'subscribed' && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {isOfflineMode && (
+              <span className="px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold">
+                Offline Mode (Saved Data)
+              </span>
+            )}
+            {isBiometricAvailable() && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !biometricEnabled;
+                  setBiometricEnabled(next);
+                  localStorage.setItem('aslp_biometric_lock', next ? '1' : '0');
+                }}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  biometricEnabled
+                    ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                    : 'bg-white/5 border-white/15 text-neutral-300'
+                }`}
+              >
+                {biometricEnabled ? 'Fingerprint Lock: ON' : 'Fingerprint Lock: OFF'}
+              </button>
+            )}
+            {pushStatus !== 'subscribed' && (
+              <button
+                type="button"
+                onClick={handleEnablePush}
+                className="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-500 text-neutral-950 font-black text-xs transition active:scale-95 cursor-pointer shrink-0"
+              >
+                Turn On Phone Alerts
+              </button>
+            )}
+          </div>
+        </div>
+
+        {isBiometricLocked && (
+          <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center space-y-4">
+            <Shield className="w-14 h-14 text-amber-400" />
+            <h2 className="text-xl font-black text-white font-heading">Portal Locked</h2>
+            <p className="text-xs text-neutral-400 max-w-xs">Verify with your Fingerprint or Face ID to view {s.name}&apos;s profile.</p>
             <button
               type="button"
-              onClick={handleEnablePush}
-              className="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-500 text-neutral-950 font-black text-xs transition active:scale-95 cursor-pointer shrink-0"
+              onClick={() => promptBiometricAuth('Unlock Student Portal', 'Use Fingerprint or Face ID').then((ok) => { if (ok) setIsBiometricLocked(false); })}
+              className="px-6 py-3 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs cursor-pointer"
             >
-              Turn On Phone Alerts
+              Unlock with Fingerprint / Face ID
             </button>
-          )}
-        </div>
+          </div>
+        )}
         
         {/* ============================================================
             HERO SPOTLIGHT: APPLE PROFILE & ACTIVITY RINGS
@@ -792,6 +884,30 @@ export default function StudentApp({
                   <span className="bg-white/5 px-2.5 py-0.5 rounded-full border border-white/10">
                     Parent: <strong className="text-white">{s.parentName}</strong>
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => generateNativePdfReport(
+                      `Arise_Shine_${s.id}_Report.pdf`,
+                      `${s.name} (${s.id}) - Official Progress Report`,
+                      [
+                        `## Student Profile`,
+                        `Name: ${s.name}   |   ID: ${s.id}   |   Roll: ${s.rollNo}`,
+                        `Class & Board: ${s.grade} (${s.board || 'Matric'})`,
+                        `School: ${s.school}`,
+                        `Parent: ${s.parentName}   |   Phone: ${s.parentPhone}`,
+                        `## Academic & Attendance Summary`,
+                        `Attendance: ${s.attendance?.percentage ?? 100}% (${s.attendance?.attendedClasses ?? 0}/${s.attendance?.totalClasses ?? 0} classes)`,
+                        `Assignment Average: ${s.assignmentStats?.averagePct ?? 0}% (${s.assignmentStats?.totalScore ?? 0}/${s.assignmentStats?.totalMax ?? 0} marks)`,
+                        `Behaviour Grade: ${s.behaviour?.grade || 'A+'} (${s.behaviour?.score ?? 95}%)`,
+                        `## Tuition Fee Account`,
+                        `Status: ${s.fee?.status || 'PAID'}   |   Monthly Fee: Rs.${s.fee?.monthlyFee || 1500}`,
+                        `Next Due Date: ${s.fee?.nextDueDate || 'N/A'}`
+                      ]
+                    )}
+                    className="bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 px-3 py-0.5 rounded-full border border-indigo-400/30 font-bold cursor-pointer transition"
+                  >
+                    Download PDF Report
+                  </button>
                   <span className="bg-white/5 px-2.5 py-0.5 rounded-full border border-white/10">
                     Joined: <strong className="text-white">{s.joinDate}</strong>
                   </span>
@@ -1292,11 +1408,21 @@ export default function StudentApp({
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-xs text-neutral-400 flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-xs text-neutral-400 flex flex-wrap items-center justify-between gap-3">
               <span>Next cycle due: <strong className="text-white">{s.fee?.nextDueDate || '2026-12-12'}</strong></span>
-              <a href="tel:6379840006" className="text-amber-400 hover:underline font-semibold">
-                Contact Tuition Office
-              </a>
+              <div className="flex items-center gap-3">
+                {!isFeePaid && (
+                  <a
+                    href={`upi://pay?pa=9842385666@ybl&pn=Arise%20and%20Shine%20Learning%20Point&am=${s.fee?.monthlyFee || 1500}&cu=INR&tn=${encodeURIComponent(`Tuition Fee ${s.id} ${s.name}`)}`}
+                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-xs shadow-md"
+                  >
+                    Pay ₹{s.fee?.monthlyFee || 1500} via UPI App
+                  </a>
+                )}
+                <a href="tel:6379840006" className="text-amber-400 hover:underline font-semibold">
+                  Contact Tuition Office
+                </a>
+              </div>
             </div>
           </div>
         )}
