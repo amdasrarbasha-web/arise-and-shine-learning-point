@@ -12,421 +12,1791 @@
     "classes": "Classes LKG to 12th Std (State Board, Matriculation & CBSE)",
     "director": "Mr. Asrar Basha & Academic Faculty"
   },
-  "admin": {
-    "username": "admin",
-    "password": "admin123",
-    "name": "Center Director / Head Tutor"
-  },
   "students": [
     {
-      "id": "ASLP-101",
-      "password": "pass101",
-      "name": "Mohammed Rehan",
+      "id": "ASL-101",
+      "passwordHash": "scrypt$d9b6b5e8b2dfa7e4d50c07b856c61864$67ca8b9fc7f5e72c4d695e1af42ca5e0e79dd9c6c84b976ff49ee18731e06dae50b4f0665257a5da9856651db7b39ed57e4c689a95c254e07ee0a1ca38112fd0",
+      "name": "M. Aamir",
       "gender": "Male",
-      "photo": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80",
-      "grade": "Class 10 - State Board",
-      "school": "Islamiah Higher Secondary School, Melvisharam",
-      "parentName": "Tariq Ahmed",
-      "parentPhone": "9842385666",
-      "studentPhone": "6379840006",
-      "rollNo": "10-A-24",
-      "joinDate": "2026-06-12",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=M.%20Aamir",
+      "grade": "Class 8",
+      "school": "Hakeem",
+      "parentName": "Masood",
+      "parentPhone": "7845505328",
+      "studentPhone": "",
+      "rollNo": "ASL-101",
+      "joinDate": "2026-12-14",
       "attendance": {
-        "totalClasses": 54,
-        "attendedClasses": 51,
-        "percentage": 94.4,
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
         "todayStatus": "Present",
         "recentHistory": [
           {
-            "date": "2026-11-19",
+            "date": "2026-12-14",
             "status": "Present",
-            "note": "On time, active participation"
-          },
-          {
-            "date": "2026-11-18",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-17",
-            "status": "Present",
-            "note": "Maths quiz attended"
-          },
-          {
-            "date": "2026-11-16",
-            "status": "Late",
-            "note": "Late by 15 mins with note"
-          },
-          {
-            "date": "2026-11-15",
-            "status": "Present",
-            "note": "Sunday special session"
+            "note": "Enrolled in register"
           }
         ]
       },
       "behaviour": {
         "score": 95,
         "grade": "A+",
-        "disciplineRating": 4.9,
+        "disciplineRating": 4.8,
         "participationRating": 4.8,
-        "homeworkCompletion": 96,
-        "teacherRemarks": "Exceptional focus in Mathematics & Science. Respectful towards teachers and always helps peers.",
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
         "badges": [
-          "Punctual",
-          "Math Star",
-          "High Discipline"
-        ]
-      },
-      "fee": {
-        "monthlyFee": 1333,
-        "status": "PAID",
-        "lastPaidDate": "2026-11-19",
-        "receiptNo": "ASLP-REC-76192",
-        "nextDueDate": "2026-02-12",
-        "paymentMode": "GPay",
-        "notes": "Paid on time for November 2026"
-      }
-    },
-    {
-      "id": "ASLP-102",
-      "password": "pass102",
-      "name": "Ayesha Fathima",
-      "gender": "Female",
-      "photo": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=240&auto=format&fit=crop&q=80",
-      "grade": "Class 12 - CBSE Science",
-      "school": "Al-Huda Matriculation Higher Secondary School",
-      "parentName": "Shabana Begum",
-      "parentPhone": "9894123456",
-      "studentPhone": "9842111222",
-      "rollNo": "12-S-08",
-      "joinDate": "2026-05-18",
-      "attendance": {
-        "totalClasses": 58,
-        "attendedClasses": 56,
-        "percentage": 96.5,
-        "todayStatus": "Present",
-        "recentHistory": [
-          {
-            "date": "2026-11-19",
-            "status": "Present",
-            "note": "Completed Physics numericals"
-          },
-          {
-            "date": "2026-11-18",
-            "status": "Present",
-            "note": "Chemistry test top scorer"
-          },
-          {
-            "date": "2026-11-17",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-16",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-15",
-            "status": "Present",
-            "note": "Sunday doubt clearing"
-          }
-        ]
-      },
-      "behaviour": {
-        "score": 98,
-        "grade": "A+",
-        "disciplineRating": 5,
-        "participationRating": 4.9,
-        "homeworkCompletion": 99,
-        "teacherRemarks": "Role model student. Extremely dedicated towards Board exams preparation and Physics numericals.",
-        "badges": [
-          "Top Performer",
-          "Science Whiz",
-          "100% Homework"
-        ]
-      },
-      "fee": {
-        "monthlyFee": 1800,
-        "status": "PAID",
-        "lastPaidDate": "2026-11-02",
-        "receiptNo": "ASLP-REC-11009",
-        "nextDueDate": "2026-12-05",
-        "paymentMode": "Cash",
-        "notes": "Paid in full"
-      }
-    },
-    {
-      "id": "ASLP-103",
-      "password": "pass103",
-      "name": "Syed Farhan",
-      "gender": "Male",
-      "photo": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&auto=format&fit=crop&q=80",
-      "grade": "Class 9 - State Board",
-      "school": "Islamiah Boy's Hr Sec School, Melvisharam",
-      "parentName": "Syed Musthaq",
-      "parentPhone": "9789123450",
-      "studentPhone": "9080123456",
-      "rollNo": "9-B-15",
-      "joinDate": "2026-07-01",
-      "attendance": {
-        "totalClasses": 50,
-        "attendedClasses": 42,
-        "percentage": 84,
-        "todayStatus": "Present",
-        "recentHistory": [
-          {
-            "date": "2026-11-19",
-            "status": "Present",
-            "note": "Active in English grammar"
-          },
-          {
-            "date": "2026-11-18",
-            "status": "Absent",
-            "note": "Informed: Sister wedding"
-          },
-          {
-            "date": "2026-11-17",
-            "status": "Absent",
-            "note": "Informed: Sister wedding"
-          },
-          {
-            "date": "2026-11-16",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-15",
-            "status": "Present",
-            "note": "Attended morning session"
-          }
-        ]
-      },
-      "behaviour": {
-        "score": 86,
-        "grade": "A",
-        "disciplineRating": 4.2,
-        "participationRating": 4.5,
-        "homeworkCompletion": 82,
-        "teacherRemarks": "Good potential and grasping speed. Needs to maintain regular attendance to keep pace in Geometry.",
-        "badges": [
-          "Creative Mind",
-          "Fast Learner"
+          "Enrolled"
         ]
       },
       "fee": {
         "monthlyFee": 1200,
-        "status": "PENDING",
-        "lastPaidDate": "2026-10-08",
-        "receiptNo": "ASLP-REC-10088",
-        "nextDueDate": "2026-11-25",
-        "paymentMode": "Pending",
-        "notes": "November month fee pending. Friendly reminder sent."
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10101",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
       }
     },
     {
-      "id": "ASLP-104",
-      "password": "pass104",
-      "name": "Zoya Mariyam",
-      "gender": "Female",
-      "photo": "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=240&auto=format&fit=crop&q=80",
-      "grade": "Class 8 - Matriculation",
-      "school": "Goodlet Matriculation Higher Secondary School",
-      "parentName": "Khadija Banu",
-      "parentPhone": "9443123456",
-      "studentPhone": "9443654321",
-      "rollNo": "8-A-04",
-      "joinDate": "2026-06-20",
+      "id": "ASL-102",
+      "passwordHash": "scrypt$0ce38557c96729f04eaa71115dc32c9a$60298cb69dcd64bd0d52281141f3ddfcff66f3c88482a5c39e251cdecd34e02050796fbf6226ae5fb2ebcb20eee8e44260f83f3b7733802abdac7e99f2303252",
+      "name": "S. Dilli Raj",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=S.%20Dilli%20Raj",
+      "grade": "Class 6",
+      "school": "MMES",
+      "parentName": "D. Saravanan",
+      "parentPhone": "9994334989",
+      "studentPhone": "",
+      "rollNo": "ASL-102",
+      "joinDate": "2026-12-14",
       "attendance": {
-        "totalClasses": 52,
-        "attendedClasses": 49,
-        "percentage": 94.2,
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
         "todayStatus": "Present",
         "recentHistory": [
           {
-            "date": "2026-11-19",
+            "date": "2026-12-14",
             "status": "Present",
-            "note": "Submitted Science worksheet"
-          },
-          {
-            "date": "2026-11-18",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-17",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-16",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-15",
-            "status": "Late",
-            "note": "Late 10 mins"
+            "note": "Enrolled in register"
           }
         ]
       },
       "behaviour": {
-        "score": 92,
+        "score": 95,
         "grade": "A+",
         "disciplineRating": 4.8,
-        "participationRating": 4.6,
-        "homeworkCompletion": 94,
-        "teacherRemarks": "Well mannered and attentive. Shows strong interest in Science experiments and social studies.",
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
         "badges": [
-          "Diligent",
-          "Well Behaved"
+          "Enrolled"
         ]
       },
       "fee": {
-        "monthlyFee": 1100,
+        "monthlyFee": 1200,
         "status": "PAID",
-        "lastPaidDate": "2026-11-04",
-        "receiptNo": "ASLP-REC-11019",
-        "nextDueDate": "2026-12-05",
-        "paymentMode": "PhonePe",
-        "notes": "Paid for Nov 2026"
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10102",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
       }
     },
     {
-      "id": "ASLP-105",
-      "password": "pass105",
-      "name": "K. Vignesh",
+      "id": "ASL-103",
+      "passwordHash": "scrypt$c54c737875cf847324459bac50ce7199$5e64a269617e4af50e9f3575135a59ec555d51544159edc1adb10010e04ee05aa9ac850b15ded7eb228a660ac3793ee5b3208006a644994ffd6c141a96bbb482",
+      "name": "Minni Abubakar",
       "gender": "Male",
-      "photo": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&auto=format&fit=crop&q=80",
-      "grade": "Class 11 - State Board Bio-Maths",
-      "school": "Government Boys Higher Secondary School, Ranipet",
-      "parentName": "Kumaravel M.",
-      "parentPhone": "9629123456",
-      "studentPhone": "9629876543",
-      "rollNo": "11-BM-32",
-      "joinDate": "2026-06-05",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Minni%20Abubakar",
+      "grade": "Class 5",
+      "school": "K.H",
+      "parentName": "P. Uma Afreen",
+      "parentPhone": "6381880594",
+      "studentPhone": "",
+      "rollNo": "ASL-103",
+      "joinDate": "2026-12-14",
       "attendance": {
-        "totalClasses": 55,
-        "attendedClasses": 48,
-        "percentage": 87.2,
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
         "todayStatus": "Present",
         "recentHistory": [
           {
-            "date": "2026-11-19",
+            "date": "2026-12-14",
             "status": "Present",
-            "note": "Attended Botany problem solving"
-          },
-          {
-            "date": "2026-11-18",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-17",
-            "status": "Late",
-            "note": "Bus delay 20 mins"
-          },
-          {
-            "date": "2026-11-16",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-15",
-            "status": "Absent",
-            "note": "Fever"
+            "note": "Enrolled in register"
           }
         ]
       },
       "behaviour": {
-        "score": 88,
-        "grade": "A",
-        "disciplineRating": 4.5,
-        "participationRating": 4.3,
-        "homeworkCompletion": 85,
-        "teacherRemarks": "Very polite and attentive in class. Needs to submit homework more regularly.",
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
         "badges": [
-          "Respectful",
-          "Curious Learner"
+          "Enrolled"
         ]
       },
       "fee": {
-        "monthlyFee": 1600,
+        "monthlyFee": 1200,
         "status": "PAID",
-        "lastPaidDate": "2026-11-08",
-        "receiptNo": "ASLP-REC-11045",
-        "nextDueDate": "2026-12-08",
-        "paymentMode": "GPay",
-        "notes": "Payment verified"
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10103",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
       }
     },
     {
-      "id": "ASLP-106",
-      "password": "pass106",
-      "name": "Afreen Tabassum",
-      "gender": "Female",
-      "photo": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=240&auto=format&fit=crop&q=80",
-      "grade": "Class 10 - Matriculation",
-      "school": "Islamiah Girls Higher Secondary School, Melvisharam",
-      "parentName": "Junaid Pasha",
-      "parentPhone": "9843987654",
-      "studentPhone": "9843112233",
-      "rollNo": "10-G-19",
-      "joinDate": "2026-06-15",
+      "id": "ASL-104",
+      "passwordHash": "scrypt$6997ae894d7dd296b32e3dadd4915648$d83ac9e7504631a4e39594e539bfa651a2a5f1bcd1f1361f1ec1519581b1fdfefcabe0287f3d4c427b1f41af51eb64219e9c58dc34466a856216ec96e0d17be8",
+      "name": "Tanveer Ahmed",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Tanveer%20Ahmed",
+      "grade": "Class 1",
+      "school": "Citizen",
+      "parentName": "Tajuhnissa",
+      "parentPhone": "9500345072",
+      "studentPhone": "",
+      "rollNo": "ASL-104",
+      "joinDate": "2026-12-14",
       "attendance": {
-        "totalClasses": 54,
-        "attendedClasses": 52,
-        "percentage": 96.2,
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
         "todayStatus": "Present",
         "recentHistory": [
           {
-            "date": "2026-11-19",
+            "date": "2026-12-14",
             "status": "Present",
-            "note": "Social science quiz completed"
-          },
-          {
-            "date": "2026-11-18",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-17",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-16",
-            "status": "Present",
-            "note": "On time"
-          },
-          {
-            "date": "2026-11-15",
-            "status": "Present",
-            "note": "Sunday special"
+            "note": "Enrolled in register"
           }
         ]
       },
       "behaviour": {
-        "score": 96,
+        "score": 95,
         "grade": "A+",
-        "disciplineRating": 4.9,
-        "participationRating": 4.7,
-        "homeworkCompletion": 98,
-        "teacherRemarks": "Excellent handwriting, neat note-taking, and consistent top marks in weekly unit tests.",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
         "badges": [
-          "Top Scorer",
-          "Neat Notes",
-          "Consistent"
+          "Enrolled"
         ]
       },
       "fee": {
-        "monthlyFee": 1500,
-        "status": "PENDING",
-        "lastPaidDate": "2026-10-10",
-        "receiptNo": "ASLP-REC-10112",
-        "nextDueDate": "2026-11-28",
-        "paymentMode": "Pending",
-        "notes": "November fee due date approaching on 28th Nov"
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10104",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-105",
+      "passwordHash": "scrypt$abd87ddc2017911bab58264ad99f483b$326a2265c2637f251c1b1868b2406f216f8e53eb729825e1f68e65f5fe143a693f564763f589a03f75c901a5ad90f56c26a997ffb29e4da91bf4277114fe70bf",
+      "name": "V.S. Thameem",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=V.S.%20Thameem",
+      "grade": "Class 7",
+      "school": "Islamiah",
+      "parentName": "Khader",
+      "parentPhone": "9566380581",
+      "studentPhone": "",
+      "rollNo": "ASL-105",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10105",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-106",
+      "passwordHash": "scrypt$499a6f7a2be25197fe9b00a0435f392a$9410e53f13cc04ccfff7db40d7ee024b80b48ee53a560fc0bb30b4d69cf4643f149bb27e9456d27506a8c29b5cc10761a49b4c0c2e4fd1d4c5014bf02338e0be",
+      "name": "Ayaan. Z",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Ayaan.%20Z",
+      "grade": "Class 3",
+      "school": "Hakeem",
+      "parentName": "Jabeen",
+      "parentPhone": "9080117271",
+      "studentPhone": "",
+      "rollNo": "ASL-106",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10106",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-107",
+      "passwordHash": "scrypt$dd8975319dfa4dc1768c8a05f7815fe8$fc3a1b367e08d4f2ff607fc03f15df0d879c1173b3676950f12d85c405ed084e0e8125f2bc87aa4414b7432846ea0b99af1e78ed18b02718b5eed204cc91e300",
+      "name": "Tabsheer. N",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Tabsheer.%20N",
+      "grade": "Class 2",
+      "school": "MMES",
+      "parentName": "Fouzia",
+      "parentPhone": "9790088238",
+      "studentPhone": "",
+      "rollNo": "ASL-107",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10107",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-108",
+      "passwordHash": "scrypt$8598a445ff2516ec2ec1a86137e62f32$0d28b55988a504879eb695d23e82e26b7ee53914876f8e9f246a18a2ec65762abd73f67c168527fd50edeb5c2e7a9beaef8cf27c7befd4e448e342faee4dfe62",
+      "name": "Hamza. M",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Hamza.%20M",
+      "grade": "Class 5",
+      "school": "Citizen",
+      "parentName": "Masood",
+      "parentPhone": "7845505328",
+      "studentPhone": "",
+      "rollNo": "ASL-108",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10108",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-109",
+      "passwordHash": "scrypt$6a739e5dbe53f8aec83c8d0e878e9e7a$3b4c94b2d8ecccad801dcebfb9306bdc213a7c2372fabebed6984c1b4e07d43cf974113113dbccce25025dd26cdbf9020cacfd8e9d1a9ab46a03e4f7b2e91b5d",
+      "name": "A. Md. Arhaan",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=A.%20Md.%20Arhaan",
+      "grade": "Class 3",
+      "school": "Citizen",
+      "parentName": "D. Arif",
+      "parentPhone": "8056599642",
+      "studentPhone": "",
+      "rollNo": "ASL-109",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10109",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-110",
+      "passwordHash": "scrypt$fa58d21a6ee2577d0d98358a44b26440$c78230497955aa0b96f7e8c53e070d3866e21b84b4fec0ce387e81a1b8c7d555457699b93f21f622f0bf6a042ad323705fe8561a98905d4ed369e2e2156bb061",
+      "name": "M. Md. Ayaan",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=M.%20Md.%20Ayaan",
+      "grade": "Class 6",
+      "school": "Khari Jari",
+      "parentName": "Mubarak",
+      "parentPhone": "9384285382",
+      "studentPhone": "",
+      "rollNo": "ASL-110",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10110",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-111",
+      "passwordHash": "scrypt$bf899bf16266b94a323589704922f6ad$40f060a1a54c9cf5826142832c9211dd1839e0a76f12e12a761e5f9b4f861f8c47abf862370cc81dfd0ecea7ed5d7ae54d5ee01655c21d8814e0ab0925b8c4bd",
+      "name": "Riyan. Z",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Riyan.%20Z",
+      "grade": "Class 2",
+      "school": "Hakeem",
+      "parentName": "Jabeen",
+      "parentPhone": "9080117271",
+      "studentPhone": "",
+      "rollNo": "ASL-111",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10111",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-112",
+      "passwordHash": "scrypt$bf052a6dc9a40664aecad06f391a5adf$93c9e4742608ed9dcdf9828091c3d77de1d50575f206b5ca0c360dedb4973494f02c7945cd11a630ba3edaa6f749de8d59240d8b165690274865495985340a13",
+      "name": "Hamza. M",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Hamza.%20M",
+      "grade": "Class 8",
+      "school": "Khari Jari",
+      "parentName": "Mubarak",
+      "parentPhone": "9384285382",
+      "studentPhone": "",
+      "rollNo": "ASL-112",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10112",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-113",
+      "passwordHash": "scrypt$8b8906a6f3ebec38de4cb02f109fab41$6df1834b422f9cf914b3fd6bcf64e948b762ae5ed80a0ec07221af08971f99acdb1f46606b5acbbab0769b5064fbeea3ce69e02cb9a7f04561ee2777a159547b",
+      "name": "Thufail. N",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Thufail.%20N",
+      "grade": "Class 2",
+      "school": "Citizen",
+      "parentName": "Aisha. A",
+      "parentPhone": "995255959",
+      "studentPhone": "",
+      "rollNo": "ASL-113",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10113",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-114",
+      "passwordHash": "scrypt$ec6f1cfe495a5e5dfa3b20e277500281$d7042c714a76b48e05311be07cbc052e565a8e57747da721bf30e47345b3cc15fb67440d74d29ae05856f27e9d9a4e6ac06537dc1e8874726a8adec05999266f",
+      "name": "Ali Mustaqeem. M",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Ali%20Mustaqeem.%20M",
+      "grade": "Class 4",
+      "school": "K.H School",
+      "parentName": "Musaddique. M",
+      "parentPhone": "9566930406",
+      "studentPhone": "",
+      "rollNo": "ASL-114",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10114",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-115",
+      "passwordHash": "scrypt$df2ed9e74114c0174f41db5d60fe5e20$4109a3399f7892d1c3ebebfdaa047f9ed4312c11f75647ffc9d12b260fc3bf74b1f602c0f3b7efa657723cd746d5baa84a52576cc0b08b5a321a472bc20f4b5d",
+      "name": "Md. Walid",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Md.%20Walid",
+      "grade": "Class 3",
+      "school": "MMES",
+      "parentName": "Md Zakrya Kashif",
+      "parentPhone": "936043851",
+      "studentPhone": "",
+      "rollNo": "ASL-115",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10115",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-116",
+      "passwordHash": "scrypt$97de9ba4fca951569c2a1b085091c6bf$50b0997fa86b83ea26fd3e386c448d3470cbb81c165e77756d1ee887e438d3eab73c08559eeaa624cb80657bedec56f16006d516d8e9a8b2045f0fc01c67d343",
+      "name": "Safiya. S.K",
+      "gender": "Female",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Safiya.%20S.K",
+      "grade": "Class 1",
+      "school": "MMES",
+      "parentName": "Parent / Guardian",
+      "parentPhone": "",
+      "studentPhone": "",
+      "rollNo": "ASL-116",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10116",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-117",
+      "passwordHash": "scrypt$64602f06874b29fc0948d384d6ef941d$db67f57e3f479d2c75a59a93fb4a201445a6437f8c335a8886962c524e67f270e711a491c43c517ab4b39c1c8e2461bf7bfb2a4b60f9b007c3a4be6ad54c26fc",
+      "name": "Sofiya. S",
+      "gender": "Female",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Sofiya.%20S",
+      "grade": "Class 3",
+      "school": "MMES",
+      "parentName": "Saleem Basha",
+      "parentPhone": "8681819824",
+      "studentPhone": "",
+      "rollNo": "ASL-117",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10117",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-118",
+      "passwordHash": "scrypt$5555004ede421d1a6c96769d83d805bd$c741261e769485f16c05718c860258bc3ce28a3fc56bc1c124d2a66e538fbfcef3b72268276d7738dc0605345c3513175a15a111d0982c88cffc5a34a19d008f",
+      "name": "Darvesh. S",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Darvesh.%20S",
+      "grade": "Class 2",
+      "school": "MMES",
+      "parentName": "Saleem Basha",
+      "parentPhone": "8681819824",
+      "studentPhone": "",
+      "rollNo": "ASL-118",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10118",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-119",
+      "passwordHash": "scrypt$7479b8bf4b52673a93e259812d81cf3a$e46739634d9d3bb19b565a8252c53f4b74347428a26cbfb7513af745036c9fcb11555393beed4b534d1c2f50457a8809886ecc1b3fb3600f4d04c5b73eeb9128",
+      "name": "Usman. S",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Usman.%20S",
+      "grade": "Class 3",
+      "school": "MMES",
+      "parentName": "Abdul Shukur",
+      "parentPhone": "989448288",
+      "studentPhone": "",
+      "rollNo": "ASL-119",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10119",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-120",
+      "passwordHash": "scrypt$6e7b35c80d70cc7fc0283f84d495138a$7c9c2ba6d135e801a0fcfc166d682511cd6765cce1bed8933e078816882670d99cbbcb25ab84c1b47573084294ba3bd5fbcf75d580511f6de415ea5e21f0f580",
+      "name": "Maaviya",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Maaviya",
+      "grade": "Class 1",
+      "school": "Hakeem",
+      "parentName": "Masood Ahmed",
+      "parentPhone": "7845505328",
+      "studentPhone": "",
+      "rollNo": "ASL-120",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10120",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-121",
+      "passwordHash": "scrypt$35e2eb7eb2718f627e7c6e886ce3afb7$51179749b21138ed2e20de96533fa7e325bc9771cc84fdcdb339bb21e341b70c09f33e90599a89576c15c741be52ab58bb8fb7376c43a5eb8d7cfafad8f81038",
+      "name": "Tafheem. K",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Tafheem.%20K",
+      "grade": "Class 4",
+      "school": "MMES",
+      "parentName": "Siddique Ahmed",
+      "parentPhone": "8608204953",
+      "studentPhone": "",
+      "rollNo": "ASL-121",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10121",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-122",
+      "passwordHash": "scrypt$359949afdd59f321b7dffc0dbddbdfce$68d085b1c9a6795f8f8aeca751f77e9e38c5b50bfcaf397608fc4fe57bfc3783279b293f1b110c131013389808b52a5db4693d2de93ff590dc575d1e548f63ac",
+      "name": "A. Md. Taqhi",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=A.%20Md.%20Taqhi",
+      "grade": "Class 7",
+      "school": "K.H",
+      "parentName": "Rahila Tabassum",
+      "parentPhone": "9952851435",
+      "studentPhone": "",
+      "rollNo": "ASL-122",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10122",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-123",
+      "passwordHash": "scrypt$65b29dfdb75f27960196bc35b4e6c911$c28fc56c9d6a403913f083141c8b86526a6e2785ad3515926eb64fe60eecfa993ef937b8b0e96101c7507b767df695f9d0b990a4baea3b982fb6b992885b10a3",
+      "name": "N. Md. Zaid",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=N.%20Md.%20Zaid",
+      "grade": "Class 3",
+      "school": "MMES",
+      "parentName": "Noorul Ameen",
+      "parentPhone": "9500555648",
+      "studentPhone": "",
+      "rollNo": "ASL-123",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10123",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-124",
+      "passwordHash": "scrypt$85edf6d359ee2d5f3381006029fbcd7f$038221c2688d914cef87d80d689530dcc53d5e78ce72f9e633418d6e6ab6e8bd2167b7bf63ddbe5c9251eaef657a330c18c2408a0280768b795e11be755985d6",
+      "name": "Md. Farhan. R.K",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Md.%20Farhan.%20R.K",
+      "grade": "Class 4",
+      "school": "B.A.B.S",
+      "parentName": "R.K. Md. Imran",
+      "parentPhone": "9677404705",
+      "studentPhone": "",
+      "rollNo": "ASL-124",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10124",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-125",
+      "passwordHash": "scrypt$17e2b12159f0cbf663a614aede68e939$e76d80b75f3951b9e01fb415d50fb1035257011d43035390a2f35d2cd2d163bb3ca7a848d4ffda91fa91cda9a9f79ae95316b36c622333008bb3531743977460",
+      "name": "R.K. Md. Rizwaan",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=R.K.%20Md.%20Rizwaan",
+      "grade": "Class 5",
+      "school": "MMES",
+      "parentName": "R.K. Md. Imran",
+      "parentPhone": "9677404705",
+      "studentPhone": "",
+      "rollNo": "ASL-125",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10125",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-126",
+      "passwordHash": "scrypt$efbb33d09aea3fac99211b2dd86d21a4$a4ad7a59c2295272b6c75980dc618e3a6150ba43cf36364670bd622f1124731db4c3397d0726c96cf3b97438871abc0217c91f8dbba3b2a6c7aab9ddcc9c1c79",
+      "name": "Ma. Rahaanullah",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Ma.%20Rahaanullah",
+      "grade": "Class 2",
+      "school": "MMES",
+      "parentName": "Sabiya",
+      "parentPhone": "8870443260",
+      "studentPhone": "",
+      "rollNo": "ASL-126",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10126",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-127",
+      "passwordHash": "scrypt$d9950bb8a208d82aeab9570a1832a160$5c1f473f605931e07ac77cebfc61e82949505facdef1eaf484fc7f0607e23b8ebbcf097afe605768fffdb20745365a17bc38530fa6eac96e4ffe4ffe171f6dad",
+      "name": "Md. Rayaan. I",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Md.%20Rayaan.%20I",
+      "grade": "Class 4",
+      "school": "MMES",
+      "parentName": "Sabiya",
+      "parentPhone": "8870443260",
+      "studentPhone": "",
+      "rollNo": "ASL-127",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10127",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-128",
+      "passwordHash": "scrypt$f5bc1e0958652ab82efefe378427ebd9$bf5543a105d104d75d154836c13f9c358449b2b6297b890a67d60b1c9e1afc052bbad2d823581299a3dbd0852205fa2726139df2c12cbf86cbac4df625eb37df",
+      "name": "N. Ayaan",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=N.%20Ayaan",
+      "grade": "Class 5",
+      "school": "MMES",
+      "parentName": "Noorulhuda",
+      "parentPhone": "7094578723",
+      "studentPhone": "",
+      "rollNo": "ASL-128",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10128",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-129",
+      "passwordHash": "scrypt$7fc64ee6b1f47885eaccaa6bb266dbee$9423becc215adfbc20c04f2644da918cc4e8f310bf052107cbb697b6ad4e37e3527e140dc98129da80a96fe7490b7d8d16fc1028a108e585bbad674ab9ad1ab2",
+      "name": "Shibram",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Shibram",
+      "grade": "Class 2",
+      "school": "MMES",
+      "parentName": "Farhana",
+      "parentPhone": "9940679862",
+      "studentPhone": "",
+      "rollNo": "ASL-129",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10129",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-130",
+      "passwordHash": "scrypt$35e498b0368e31bfe8957ed23a848668$b169c226d7906aae24d2de991e0df8675c3cb470d2c431dde4bdeb6715333b79e9a1255a715317c5ba338cc471c8c336a1c080f2fced4f36b9b67b976cc96471",
+      "name": "T. Md. Zaid",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=T.%20Md.%20Zaid",
+      "grade": "Class 12",
+      "school": "Islamiah",
+      "parentName": "Parent / Guardian",
+      "parentPhone": "9952377753",
+      "studentPhone": "",
+      "rollNo": "ASL-130",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10130",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-131",
+      "passwordHash": "scrypt$68f083b75b09319784492446b116e68c$da28d7153a558e74eb15bbbeda97d483e99bee4f873f66e34d90d7a4c6a51ea81dff9e0e44e8bfe59c569d48fb3e77d2bc555803afe39fb157a2a5c45e23bc92",
+      "name": "J. Md. Farhaan",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=J.%20Md.%20Farhaan",
+      "grade": "Class 9",
+      "school": "Islamiah",
+      "parentName": "Shabana Banu",
+      "parentPhone": "7397163361",
+      "studentPhone": "",
+      "rollNo": "ASL-131",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10131",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-132",
+      "passwordHash": "scrypt$1474eee4d978ac1b7741fbc443f5041d$545c9117d1a06eb34e7e75c926fe954582b395131cbfcddde202cda8f2463f05e6ba0f421b32a5f1d7436094af7d96481e925307d908478a8230ab8135921af5",
+      "name": "K. Ashwaque Ahmed",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=K.%20Ashwaque%20Ahmed",
+      "grade": "Class 9",
+      "school": "Islamiah",
+      "parentName": "Thameem",
+      "parentPhone": "9787054453",
+      "studentPhone": "",
+      "rollNo": "ASL-132",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10132",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-133",
+      "passwordHash": "scrypt$ea93b2eb5ee02ad964571165a91fbc54$a3149b4c87c222a248f8ae5b18e7100123eda1efcd74d3a866a72861ff1c37c7f7262343a0338269838a69d38ccf107b75a038ccea7f947b5789b798a188a4fe",
+      "name": "Hasen Basha",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=Hasen%20Basha",
+      "grade": "Class 10",
+      "school": "Islamiah",
+      "parentName": "Sadique Basha",
+      "parentPhone": "8807791845",
+      "studentPhone": "",
+      "rollNo": "ASL-133",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10133",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-134",
+      "passwordHash": "scrypt$a2bf27dbc8a32a12359c5c4a4fa019a1$79bff92ac5ea01c0024fb8762f43504556e092036096bc1d19dd1af4639ef5e8bf91e5e2b6dd283b85a5af7e7c9c356eaba4e9cfde9bb4c2108ec6b4ff29a880",
+      "name": "S. Ayaan Khan",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=S.%20Ayaan%20Khan",
+      "grade": "Class 7",
+      "school": "Hakeem",
+      "parentName": "Mumtaz Banu",
+      "parentPhone": "9043786276",
+      "studentPhone": "",
+      "rollNo": "ASL-134",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10134",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-135",
+      "passwordHash": "scrypt$5320435a060fd60d74cca2e42c25f78c$50621f171da7fac261cc6a5968134e9199d0b0adeb21eaa2ee6ae450f7e7038643a0099af0955c0e71e058473ecd88bd045826924270b2d94ede351a59504b73",
+      "name": "S. Rehan Khan",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=S.%20Rehan%20Khan",
+      "grade": "Class 9",
+      "school": "Hakeem",
+      "parentName": "Mumtaz Banu",
+      "parentPhone": "9043786276",
+      "studentPhone": "",
+      "rollNo": "ASL-135",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10135",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-136",
+      "passwordHash": "scrypt$ce861bdda73d1012bbb9f27ba0d1c293$78d404e7bd8267bc0de2108879ce2f82c3681bc30d94bcef1c1b9f7c39e72423fb13a0681d87b261bff3365c43e24226e35b8912e66851eb0baf723416fd30e0",
+      "name": "A. Sarfaraz Khan",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=A.%20Sarfaraz%20Khan",
+      "grade": "Class 6",
+      "school": "Hakeem",
+      "parentName": "Mafiya Banu",
+      "parentPhone": "9351363943",
+      "studentPhone": "",
+      "rollNo": "ASL-136",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10136",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-137",
+      "passwordHash": "scrypt$6a58c06c44e438c5d075552ebeebc414$e9251389c2a08049ca1fe1182f6240198e092222ad0d15f258b9405fcec9d457b78711a4d44d683f920c31c10aef999857851e1db5863a19e25ecbc2130cd147",
+      "name": "S. Md. Huzair",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=S.%20Md.%20Huzair",
+      "grade": "Class 10",
+      "school": "K.H",
+      "parentName": "Hidayathaullah",
+      "parentPhone": "8682899028",
+      "studentPhone": "",
+      "rollNo": "ASL-137",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10137",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
+      }
+    },
+    {
+      "id": "ASL-138",
+      "passwordHash": "scrypt$49323ab0bc945613566b6ca7b6205133$814665f8daf917be89dfcfb1429258608d53aa44f73f1e92aa9d18b51a3396b8eebe41f13063b6305ee00b013bb8cb276c17927ad0b919540e8941108dfb7033",
+      "name": "M. Ameen Basha",
+      "gender": "Male",
+      "photo": "https://api.dicebear.com/7.x/initials/svg?seed=M.%20Ameen%20Basha",
+      "grade": "Class 9",
+      "school": "Islamiah",
+      "parentName": "Rehana",
+      "parentPhone": "6382862617",
+      "studentPhone": "",
+      "rollNo": "ASL-138",
+      "joinDate": "2026-12-14",
+      "attendance": {
+        "totalClasses": 1,
+        "attendedClasses": 1,
+        "percentage": 100,
+        "todayStatus": "Present",
+        "recentHistory": [
+          {
+            "date": "2026-12-14",
+            "status": "Present",
+            "note": "Enrolled in register"
+          }
+        ]
+      },
+      "behaviour": {
+        "score": 95,
+        "grade": "A+",
+        "disciplineRating": 4.8,
+        "participationRating": 4.8,
+        "homeworkCompletion": 95,
+        "teacherRemarks": "Enrolled at Arise & Shine Learning Point.",
+        "badges": [
+          "Enrolled"
+        ]
+      },
+      "fee": {
+        "monthlyFee": 1200,
+        "status": "PAID",
+        "lastPaidDate": "2026-12-14",
+        "receiptNo": "ASL-REC-10138",
+        "nextDueDate": "2027-01-14",
+        "paymentMode": "Cash",
+        "notes": "Initial register entry"
       }
     }
   ],
@@ -473,126 +1843,7 @@
       "author": "Director"
     }
   ],
-  "homeworks": [
-    {
-      "id": "HW-1795109108373",
-      "studentId": "ASLP-101",
-      "studentName": "Mohammed Rehan",
-      "grade": "Class 10 - State Board",
-      "schoolName": "Islamiah Higher Secondary School, Melvisharam",
-      "subject": "Mathematics",
-      "description": "hi",
-      "photoUrl": "",
-      "submittedAt": "19/11/26, 10:55 pm",
-      "status": "Submitted",
-      "adminRemarks": ""
-    },
-    {
-      "id": "HW-1795107095974",
-      "studentId": "ASLP-101",
-      "studentName": "Mohammed Rehan",
-      "grade": "Class 10 - State Board",
-      "schoolName": "Islamiah Higher Secondary School, Melvisharam",
-      "subject": "Science - Chemistry",
-      "description": "hi",
-      "submissionDueDate": "2026-11-21",
-      "photoUrl": "",
-      "submittedAt": "19/11/26, 10:21 pm",
-      "status": "Submitted",
-      "adminRemarks": ""
-    },
-    {
-      "id": "HW-501",
-      "studentId": "ASLP-101",
-      "studentName": "Mohammed Rehan",
-      "grade": "Class 10 - State Board",
-      "schoolName": "Islamiah Higher Secondary School, Melvisharam",
-      "subject": "Mathematics",
-      "description": "School teacher gave Exercise 3.12 (Quadratic Equations Word Problems, Q1 to Q8). Need guidance in tuition to solve questions 5 and 7.",
-      "photoUrl": "https://images.unsplash.com/photo-1596495578065-6e0763fa1178?w=800&auto=format&fit=crop&q=80",
-      "submittedAt": "2026-11-19 18:20",
-      "status": "Reviewed",
-      "adminRemarks": "Problem 5 and 7 solved and explained step-by-step during tuition. Rehan has understood the quadratic formula substitution well."
-    },
-    {
-      "id": "HW-503",
-      "studentId": "ASLP-104",
-      "studentName": "Zoya Mariyam",
-      "grade": "Class 8 - Matriculation",
-      "schoolName": "Goodlet Matriculation Higher Secondary School",
-      "subject": "Science",
-      "description": "Diagram of Plant and Animal Cell with labeling of 10 organelles. Homework notebook picture attached.",
-      "photoUrl": "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=800&auto=format&fit=crop&q=80",
-      "submittedAt": "2026-11-19 19:40",
-      "status": "Submitted",
-      "adminRemarks": "Received. Will supervise the cell organelle diagram labeling during tomorrow's tuition class."
-    }
-  ],
-  "feedbacks": [
-    {
-      "id": "FB-1795109131641",
-      "studentId": "ASLP-101",
-      "studentName": "Mohammed Rehan",
-      "parentName": "Tariq Ahmed",
-      "parentPhone": "9842385666",
-      "category": "Academics",
-      "message": "very good",
-      "submittedAt": "19/11/26, 10:55 pm",
-      "status": "Pending",
-      "adminReply": "",
-      "repliedAt": ""
-    },
-    {
-      "id": "FB-1795107116696",
-      "studentId": "ASLP-101",
-      "studentName": "Mohammed Rehan",
-      "parentName": "Tariq Ahmed",
-      "parentPhone": "9842385666",
-      "category": "Academics",
-      "message": "good",
-      "submittedAt": "19/11/26, 10:21 pm",
-      "status": "Pending",
-      "adminReply": "",
-      "repliedAt": ""
-    },
-    {
-      "id": "FB-701",
-      "studentId": "ASLP-101",
-      "studentName": "Mohammed Rehan",
-      "parentName": "Tariq Ahmed",
-      "parentPhone": "9842385666",
-      "category": "Academics",
-      "message": "Assalamu Alaikum sir, Rehan is doing well in tuition. Can you please give him extra practice questions for Tamil paper as his school teacher mentioned he needs improvement in Tamil paper grammar?",
-      "submittedAt": "2026-11-17 20:10",
-      "status": "Replied",
-      "adminReply": "Walaikum Assalam Tariq sir. Noted! We have arranged dedicated Tamil grammar worksheets for him starting this Wednesday. Our Tamil master will give special attention.",
-      "repliedAt": "2026-11-18 10:30"
-    },
-    {
-      "id": "FB-702",
-      "studentId": "ASLP-103",
-      "studentName": "Syed Farhan",
-      "parentName": "Syed Musthaq",
-      "parentPhone": "9789123450",
-      "category": "Fee Query",
-      "message": "Respected Sir, regarding November fee payment, our family had unexpected travel for sister's wedding. I will clear the tuition fee on or before 25th November. Please accommodate.",
-      "submittedAt": "2026-11-18 14:15",
-      "status": "Replied",
-      "adminReply": "Sure Musthaq sir, absolutely no problem. We have updated his due date to 25th November. Please ensure Farhan attends tomorrow's Geometry class on time.",
-      "repliedAt": "2026-11-18 16:00"
-    },
-    {
-      "id": "FB-703",
-      "studentId": "ASLP-105",
-      "studentName": "K. Vignesh",
-      "parentName": "Kumaravel M.",
-      "parentPhone": "9629123456",
-      "category": "Timings",
-      "message": "Sir, on Fridays Ranipet town bus is crowded. Vignesh might reach tuition 10 minutes late. Kindly allow him inside without penalty.",
-      "submittedAt": "2026-11-19 17:05",
-      "status": "Pending",
-      "adminReply": "",
-      "repliedAt": ""
-    }
-  ]
+  "homeworks": [],
+  "feedbacks": [],
+  "pushSubscriptions": []
 }

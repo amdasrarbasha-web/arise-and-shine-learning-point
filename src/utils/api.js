@@ -1,0 +1,71 @@
+// Secure API & Web Push client helper
+let csrfTokenMemory = '';
+
+export function setCsrfToken(token) {
+  csrfTokenMemory = token || '';
+}
+
+export function getCsrfToken() {
+  return csrfTokenMemory;
+}
+
+export async function apiFetch(url, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (!headers.has('Content-Type') && options.body && typeof options.body === 'string') {
+    headers.set('Content-Type', 'application/json');
+  }
+  const method = (options.method || 'GET').toUpperCase();
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method) && csrfTokenMemory) {
+    headers.set('X-CSRF-Token', csrfTokenMemory);
+  }
+  return fetch(url, {
+    ...options,
+    headers,
+    credentials: 'include'
+  });
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+export async function subscribeToPushNotifications() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    return { supported: false, error: 'Push notifications are not supported on this browser.' };
+  }
+
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    return { supported: true, granted: false, error: 'Notification permission was denied.' };
+  }
+
+  const reg = await navigator.serviceWorker.ready;
+  const keyRes = await apiFetch('/api/push/vapid-public-key');
+  const { publicKey } = await keyRes.json();
+
+  let subscription = await reg.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey)
+    });
+  }
+
+  const subRes = await apiFetch('/api/push/subscribe', {
+    method: 'POST',
+    body: JSON.stringify({ subscription })
+  });
+
+  if (!subRes.ok) {
+    return { supported: true, granted: true, error: 'Failed to register push subscription on server.' };
+  }
+
+  return { supported: true, granted: true, subscribed: true };
+}

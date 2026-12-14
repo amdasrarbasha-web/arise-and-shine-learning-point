@@ -1,139 +1,512 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const webpush = require('web-push');
 
 const app = express();
-const PORT = process.env.PORT || 5050;
+app.set('env', 'production');
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+const PORT = process.env.PORT || 5000;
 const DB_FILE = path.join(__dirname, 'data', 'db.json');
 const BACKUP_FILE = path.join(__dirname, 'data', 'db.backup.json');
+const RUNTIME_SECRETS_FILE = path.join(__dirname, 'data', '.secrets.json');
 
-// Middleware
-app.use(cors());
-// Support JSON bodies up to 25MB for base64 photo uploads from parents
-app.use(express.json({ limit: '25mb' }));
-app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+// ----------------- RUNTIME SECRETS & CONFIG -----------------
+function loadRuntimeSecrets() {
+  if (
+    process.env.SESSION_SECRET &&
+    process.env.VAPID_PUBLIC_KEY &&
+    process.env.VAPID_PRIVATE_KEY &&
+    process.env.ADMIN_PASSWORD_HASH
+  ) {
+    return {
+      sessionSecret: process.env.SESSION_SECRET,
+      vapidPublicKey: process.env.VAPID_PUBLIC_KEY,
+      vapidPrivateKey: process.env.VAPID_PRIVATE_KEY,
+      vapidEmail: process.env.VAPID_EMAIL || 'mailto:contact.ariseandshine@gmail.com',
+      adminUsername: process.env.ADMIN_USERNAME || 'asrar_admin',
+      adminPasswordHash: process.env.ADMIN_PASSWORD_HASH
+    };
+  }
 
-// Helper to read and write database with permanent backup memory
+  // Fallback for environments where .env wasn't injected yet: generate once outside git
+  if (fs.existsSync(RUNTIME_SECRETS_FILE)) {
+    try {
+      return JSON.parse(fs.readFileSync(RUNTIME_SECRETS_FILE, 'utf8'));
+    } catch (_) {}
+  }
+
+  const vapid = webpush.generateVAPIDKeys();
+  const salt = crypto.randomBytes(16).toString('hex');
+  const defaultPass = process.env.ADMIN_INITIAL_PASSWORD || 'Arise@2026#Admin!';
+  const generated = {
+    sessionSecret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+    vapidPublicKey: process.env.VAPID_PUBLIC_KEY || vapid.publicKey,
+    vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || vapid.privateKey,
+    vapidEmail: process.env.VAPID_EMAIL || 'mailto:contact.ariseandshine@gmail.com',
+    adminUsername: process.env.ADMIN_USERNAME || 'asrar_admin',
+    adminPasswordHash:
+      process.env.ADMIN_PASSWORD_HASH ||
+      `scrypt$${salt}$${crypto.scryptSync(defaultPass, salt, 64).toString('hex')}`
+  };
+  try {
+    fs.mkdirSync(path.dirname(RUNTIME_SECRETS_FILE), { recursive: true });
+    fs.writeFileSync(RUNTIME_SECRETS_FILE, JSON.stringify(generated, null, 2), 'utf8');
+  } catch (_) {}
+  return generated;
+}
+
+const SECRETS = loadRuntimeSecrets();
+
+webpush.setVapidDetails(
+  SECRETS.vapidEmail,
+  SECRETS.vapidPublicKey,
+  SECRETS.vapidPrivateKey
+);
+
+// ----------------- SECURITY HEADERS & STRICT CORS -----------------
+const allowedOrigins = (
+  process.env.ALLOWED_ORIGINS ||
+  'https://arise-and-shine-learning-point.onrender.com,http://localhost:5000,http://localhost:5173'
+)
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=(self)');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.unsplash.com https://api.dicebear.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+  );
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('CORS policy: Origin not allowed'), false);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-CSRF-Token']
+  })
+);
+
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+
+// ----------------- INPUT SANITIZATION (ANTI-XSS) -----------------
+function sanitizeText(val, maxLen = 1000) {
+  if (typeof val !== 'string') return '';
+  return val
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<[^>]*>?/gm, '')
+    .replace(/javascript:/gi, '')
+    .replace(/on\w+=/gi, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
+// ----------------- CRYPTO: SCRYPT PASSWORD HASHING & HMAC SESSIONS -----------------
+function hashPassword(plainPassword) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(plainPassword), salt, 64).toString('hex');
+  return `scrypt$${salt}$${hash}`;
+}
+
+function verifyPassword(plainPassword, storedHash) {
+  if (!plainPassword || !storedHash) return false;
+  if (storedHash.startsWith('scrypt$')) {
+    const parts = storedHash.split('$');
+    if (parts.length !== 3) return false;
+    const [, salt, keyHex] = parts;
+    const keyBuf = Buffer.from(keyHex, 'hex');
+    const derived = crypto.scryptSync(String(plainPassword), salt, 64);
+    if (keyBuf.length !== derived.length) return false;
+    return crypto.timingSafeEqual(keyBuf, derived);
+  }
+  // Legacy fallback (never used once migrated)
+  const a = Buffer.from(String(plainPassword));
+  const b = Buffer.from(String(storedHash));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function signSession(payloadObj) {
+  const payloadB64 = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
+  const sig = crypto.createHmac('sha256', SECRETS.sessionSecret).update(payloadB64).digest('base64url');
+  return `${payloadB64}.${sig}`;
+}
+
+function verifySession(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const [payloadB64, sig] = token.split('.');
+  const expectedSig = crypto.createHmac('sha256', SECRETS.sessionSecret).update(payloadB64).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    if (data.exp && Date.now() > data.exp) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie || '';
+  const out = {};
+  header.split(';').forEach((pair) => {
+    const idx = pair.indexOf('=');
+    if (idx > 0) {
+      const k = pair.slice(0, idx).trim();
+      const v = decodeURIComponent(pair.slice(idx + 1).trim());
+      out[k] = v;
+    }
+  });
+  return out;
+}
+
+function setSessionCookie(req, res, sessionData) {
+  const token = signSession(sessionData);
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const cookieParts = [
+    `aslp_session=${encodeURIComponent(token)}`,
+    'HttpOnly',
+    'SameSite=Strict',
+    'Path=/',
+    `Max-Age=${7 * 24 * 60 * 60}`
+  ];
+  if (isHttps) cookieParts.push('Secure');
+  res.setHeader('Set-Cookie', cookieParts.join('; '));
+}
+
+function clearSessionCookie(req, res) {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const cookieParts = [
+    'aslp_session=',
+    'HttpOnly',
+    'SameSite=Strict',
+    'Path=/',
+    'Max-Age=0'
+  ];
+  if (isHttps) cookieParts.push('Secure');
+  res.setHeader('Set-Cookie', cookieParts.join('; '));
+}
+
+// ----------------- RATE LIMITING -----------------
+const loginAttempts = new Map();
+function rateLimitLogin(req, res, next) {
+  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const entry = loginAttempts.get(ip) || { count: 0, resetAt: now + windowMs };
+  if (now > entry.resetAt) {
+    entry.count = 0;
+    entry.resetAt = now + windowMs;
+  }
+  entry.count += 1;
+  loginAttempts.set(ip, entry);
+  if (entry.count > 20) {
+    return res.status(429).json({ error: 'Too many login attempts. Please wait 15 minutes and try again.' });
+  }
+  next();
+}
+
+// ----------------- AUTHENTICATION MIDDLEWARE -----------------
+function requireAuth(req, res, next) {
+  const cookies = parseCookies(req);
+  const session = verifySession(cookies.aslp_session);
+  if (!session) {
+    return res.status(401).json({ error: 'Authentication required. Please log in.' });
+  }
+  // CSRF check for state-changing routes
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
+    const csrfHeader = req.headers['x-csrf-token'];
+    if (!csrfHeader || csrfHeader !== session.csrf) {
+      return res.status(403).json({ error: 'Invalid or missing security CSRF token. Please refresh.' });
+    }
+  }
+  req.user = session;
+  next();
+}
+
+function requireAdmin(req, res, next) {
+  requireAuth(req, res, () => {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ error: 'Forbidden: Admin authorization required.' });
+    }
+    next();
+  });
+}
+
+// ----------------- DATABASE HELPERS -----------------
 function readDB() {
   try {
     if (fs.existsSync(DB_FILE)) {
-      const raw = fs.readFileSync(DB_FILE, 'utf8');
-      return JSON.parse(raw);
+      return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
     } else if (fs.existsSync(BACKUP_FILE)) {
-      const raw = fs.readFileSync(BACKUP_FILE, 'utf8');
-      return JSON.parse(raw);
+      return JSON.parse(fs.readFileSync(BACKUP_FILE, 'utf8'));
     }
   } catch (err) {
-    console.error('Error reading primary DB, trying backup:', err);
-    try {
-      if (fs.existsSync(BACKUP_FILE)) {
-        const raw = fs.readFileSync(BACKUP_FILE, 'utf8');
-        return JSON.parse(raw);
-      }
-    } catch (bErr) {
-      console.error('Backup read also failed:', bErr);
-    }
+    console.error('Error reading DB');
   }
-  return { centerInfo: {}, admin: {}, students: [], announcements: [], homeworks: [], feedbacks: [] };
+  return { centerInfo: {}, students: [], announcements: [], homeworks: [], feedbacks: [], pushSubscriptions: [] };
 }
 
 function writeDB(data) {
   try {
     const payload = JSON.stringify(data, null, 2);
-    // Write to primary database
     fs.writeFileSync(DB_FILE, payload, 'utf8');
-    // Mirror to backup file for permanent persistence
     fs.writeFileSync(BACKUP_FILE, payload, 'utf8');
     return true;
   } catch (err) {
-    console.error('Error writing DB:', err);
+    console.error('Error writing DB');
     return false;
   }
 }
 
-// ----------------- CENTER INFO -----------------
+function sanitizeStudent(student) {
+  if (!student) return null;
+  const { password, passwordHash, ...safe } = student;
+  return safe;
+}
+
+// ----------------- WEB PUSH ENGINE -----------------
+async function sendPushNotification({ targetRole, targetUserId = null, title, body, url = '/', tag = 'aslp-alert' }) {
+  const db = readDB();
+  const subs = db.pushSubscriptions || [];
+  if (subs.length === 0) return;
+
+  const matching = subs.filter((s) => {
+    if (targetRole && s.role !== targetRole) return false;
+    if (targetUserId && s.userId && s.userId.toUpperCase() !== targetUserId.toUpperCase()) return false;
+    return true;
+  });
+
+  if (matching.length === 0) return;
+
+  const payload = JSON.stringify({ title, body, url, tag, timestamp: Date.now() });
+  const expiredEndpoints = new Set();
+
+  await Promise.allSettled(
+    matching.map(async (item) => {
+      try {
+        await webpush.sendNotification(item.subscription, payload);
+      } catch (err) {
+        if (err.statusCode === 404 || err.statusCode === 410) {
+          expiredEndpoints.add(item.subscription.endpoint);
+        }
+      }
+    })
+  );
+
+  if (expiredEndpoints.size > 0) {
+    const freshDb = readDB();
+    freshDb.pushSubscriptions = (freshDb.pushSubscriptions || []).filter(
+      (s) => !expiredEndpoints.has(s.subscription?.endpoint)
+    );
+    writeDB(freshDb);
+  }
+}
+
+// ----------------- PUBLIC CENTER INFO -----------------
 app.get('/api/center', (req, res) => {
   const db = readDB();
   res.json(db.centerInfo || {});
 });
 
-// ----------------- AUTHENTICATION -----------------
-// Student login by ID & Password
-app.post('/api/students/login', (req, res) => {
-  const { id, password } = req.body;
-  if (!id || !password) {
-    return res.status(400).json({ error: 'Please enter both Student ID and Password' });
+// ----------------- AUTHENTICATION ROUTES -----------------
+app.get('/api/auth/me', (req, res) => {
+  const cookies = parseCookies(req);
+  const session = verifySession(cookies.aslp_session);
+  if (!session) {
+    return res.status(401).json({ authenticated: false });
+  }
+  if (session.role === 'admin') {
+    return res.json({
+      authenticated: true,
+      role: 'admin',
+      csrfToken: session.csrf,
+      admin: { name: session.name, username: session.id }
+    });
+  }
+  const db = readDB();
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === session.id.toUpperCase());
+  if (!student) {
+    clearSessionCookie(req, res);
+    return res.status(401).json({ authenticated: false });
+  }
+  return res.json({
+    authenticated: true,
+    role: 'student',
+    csrfToken: session.csrf,
+    student: sanitizeStudent(student)
+  });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  clearSessionCookie(req, res);
+  res.json({ success: true });
+});
+
+// Student login by Student ID (ASL-101), Student Name, OR Parent Phone Number
+app.post('/api/students/login', rateLimitLogin, (req, res) => {
+  const { identifier, id, password } = req.body;
+  const rawLogin = (identifier || id || '').trim();
+  const cleanPass = (password || '').trim();
+
+  if (!rawLogin || !cleanPass) {
+    return res.status(400).json({ error: 'Please enter Student ID / Name / Parent Phone and Password.' });
   }
 
   const db = readDB();
-  const cleanId = id.trim().toUpperCase();
-  const cleanPass = password.trim();
+  const loginUpper = rawLogin.toUpperCase();
+  const loginDigits = rawLogin.replace(/\D/g, '');
 
-  const student = db.students.find(
-    s => s.id.toUpperCase() === cleanId && s.password === cleanPass
+  // Find all candidate students matching ID, exact/partial Name, or Parent Phone
+  const candidates = (db.students || []).filter((s) => {
+    const idMatch = s.id.toUpperCase() === loginUpper;
+    const nameMatch = s.name.trim().toUpperCase() === loginUpper;
+    const phoneDigits = (s.parentPhone || '').replace(/\D/g, '');
+    const phoneMatch = loginDigits.length >= 8 && phoneDigits === loginDigits;
+    return idMatch || nameMatch || phoneMatch;
+  });
+
+  // Match the exact child whose password verifies
+  const matchedStudent = candidates.find((s) =>
+    verifyPassword(cleanPass, s.passwordHash || s.password)
   );
 
-  if (!student) {
-    return res.status(401).json({ error: 'Invalid Student ID or Password. Please check with Arise & Shine Center.' });
+  if (!matchedStudent) {
+    return res.status(401).json({
+      error: 'Invalid credentials. Check your Student ID (e.g. ASL-101), Name, or Parent Phone and Password.'
+    });
   }
 
-  // Return full student profile
-  res.json({ success: true, student });
+  const csrf = crypto.randomBytes(24).toString('hex');
+  setSessionCookie(req, res, {
+    role: 'student',
+    id: matchedStudent.id,
+    name: matchedStudent.name,
+    csrf,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+  });
+
+  res.json({
+    success: true,
+    csrfToken: csrf,
+    student: sanitizeStudent(matchedStudent)
+  });
 });
 
-// Admin login
-app.post('/api/admin/login', (req, res) => {
+// Admin login (uses salted scrypt hash from environment)
+app.post('/api/admin/login', rateLimitLogin, (req, res) => {
   const { username, password } = req.body;
-  const db = readDB();
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Username and password are required.' });
+  }
+
+  const cleanUser = username.trim().toLowerCase();
+  const cleanPass = password.trim();
 
   if (
-    db.admin &&
-    username &&
-    password &&
-    username.trim().toLowerCase() === db.admin.username.toLowerCase() &&
-    password.trim() === db.admin.password
+    cleanUser === SECRETS.adminUsername.toLowerCase() &&
+    verifyPassword(cleanPass, SECRETS.adminPasswordHash)
   ) {
-    return res.json({ success: true, admin: { name: db.admin.name, username: db.admin.username } });
+    const csrf = crypto.randomBytes(24).toString('hex');
+    setSessionCookie(req, res, {
+      role: 'admin',
+      id: SECRETS.adminUsername,
+      name: 'Center Director / Admin',
+      csrf,
+      exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+    });
+    return res.json({
+      success: true,
+      csrfToken: csrf,
+      admin: { name: 'Center Director / Admin', username: SECRETS.adminUsername }
+    });
   }
 
-  res.status(401).json({ error: 'Invalid Admin credentials' });
+  return res.status(401).json({ error: 'Invalid Admin credentials.' });
 });
 
-// ----------------- STUDENTS CRUD -----------------
-// Get all students
-app.get('/api/students', (req, res) => {
+// ----------------- PUSH NOTIFICATION SUBSCRIPTIONS -----------------
+app.get('/api/push/vapid-public-key', (req, res) => {
+  res.json({ publicKey: SECRETS.vapidPublicKey });
+});
+
+app.post('/api/push/subscribe', requireAuth, (req, res) => {
+  const { subscription } = req.body;
+  if (!subscription || !subscription.endpoint) {
+    return res.status(400).json({ error: 'Valid push subscription is required.' });
+  }
+
+  const db = readDB();
+  db.pushSubscriptions = db.pushSubscriptions || [];
+  // Replace existing subscription for same endpoint
+  db.pushSubscriptions = db.pushSubscriptions.filter(
+    (s) => s.subscription?.endpoint !== subscription.endpoint
+  );
+  db.pushSubscriptions.push({
+    role: req.user.role,
+    userId: req.user.id,
+    subscription,
+    createdAt: new Date().toISOString()
+  });
+  writeDB(db);
+  res.json({ success: true, message: 'Device subscribed for real-time notifications.' });
+});
+
+// ----------------- STUDENTS CRUD (STRICTLY PROTECTED) -----------------
+app.get('/api/students', requireAdmin, (req, res) => {
   const db = readDB();
   const { search, grade } = req.query;
-  let list = db.students || [];
+  let list = (db.students || []).map(sanitizeStudent);
 
   if (search) {
     const q = search.toLowerCase();
     list = list.filter(
-      s =>
+      (s) =>
         s.name.toLowerCase().includes(q) ||
         s.id.toLowerCase().includes(q) ||
+        (s.parentPhone && s.parentPhone.includes(q)) ||
         (s.school && s.school.toLowerCase().includes(q))
     );
   }
-
   if (grade) {
-    list = list.filter(s => s.grade.toLowerCase().includes(grade.toLowerCase()));
+    list = list.filter((s) => s.grade.toLowerCase().includes(grade.toLowerCase()));
   }
-
   res.json(list);
 });
 
-// Get single student
-app.get('/api/students/:id', (req, res) => {
+app.get('/api/students/:id', requireAuth, (req, res) => {
+  if (req.user.role !== 'admin' && req.user.id.toUpperCase() !== req.params.id.toUpperCase()) {
+    return res.status(403).json({ error: 'Forbidden: You can only view your own student profile.' });
+  }
   const db = readDB();
-  const student = db.students.find(s => s.id.toUpperCase() === req.params.id.toUpperCase());
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === req.params.id.toUpperCase());
   if (!student) return res.status(404).json({ error: 'Student not found' });
-  res.json(student);
+  res.json(sanitizeStudent(student));
 });
 
-// Add new student
-app.post('/api/students', (req, res) => {
+app.post('/api/students', requireAdmin, (req, res) => {
   const db = readDB();
   const newStudent = req.body;
 
@@ -141,24 +514,24 @@ app.post('/api/students', (req, res) => {
     return res.status(400).json({ error: 'Student ID and Name are required' });
   }
 
-  // Check unique ID
-  if (db.students.some(s => s.id.toUpperCase() === newStudent.id.toUpperCase())) {
-    return res.status(400).json({ error: `Student with ID "${newStudent.id}" already exists.` });
+  const cleanId = sanitizeText(newStudent.id, 30).toUpperCase();
+  if ((db.students || []).some((s) => s.id.toUpperCase() === cleanId)) {
+    return res.status(400).json({ error: `Student with ID "${cleanId}" already exists.` });
   }
 
-  // Provide defaults
+  const rawPass = (newStudent.password || cleanId).trim();
   const studentRecord = {
-    id: newStudent.id.trim().toUpperCase(),
-    password: newStudent.password || 'student123',
-    name: newStudent.name.trim(),
-    gender: newStudent.gender || 'Male',
-    photo: newStudent.photo || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(newStudent.name)}`,
-    grade: newStudent.grade || 'Class 10',
-    school: newStudent.school || 'Melvisharam Matriculation School',
-    parentName: newStudent.parentName || 'Parent / Guardian',
-    parentPhone: newStudent.parentPhone || '6379840006',
-    studentPhone: newStudent.studentPhone || '',
-    rollNo: newStudent.rollNo || `ASLP-${Math.floor(100 + Math.random() * 900)}`,
+    id: cleanId,
+    passwordHash: hashPassword(rawPass),
+    name: sanitizeText(newStudent.name, 100),
+    gender: sanitizeText(newStudent.gender || 'Male', 20),
+    photo: newStudent.photo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(newStudent.name)}`,
+    grade: sanitizeText(newStudent.grade || 'Class 1', 80),
+    school: sanitizeText(newStudent.school || 'Melvisharam', 150),
+    parentName: sanitizeText(newStudent.parentName || 'Parent / Guardian', 100),
+    parentPhone: sanitizeText(newStudent.parentPhone || '', 20),
+    studentPhone: sanitizeText(newStudent.studentPhone || '', 20),
+    rollNo: sanitizeText(newStudent.rollNo || cleanId, 30),
     joinDate: newStudent.joinDate || new Date().toISOString().split('T')[0],
     attendance: newStudent.attendance || {
       totalClasses: 1,
@@ -168,53 +541,60 @@ app.post('/api/students', (req, res) => {
       recentHistory: [{ date: new Date().toISOString().split('T')[0], status: 'Present', note: 'Joined center' }]
     },
     behaviour: newStudent.behaviour || {
-      score: 90,
-      grade: 'A',
-      disciplineRating: 4.5,
-      participationRating: 4.5,
-      homeworkCompletion: 90,
-      teacherRemarks: 'Welcomed to Arise and Shine Learning Point.',
-      badges: ['New Joiner']
+      score: 95,
+      grade: 'A+',
+      disciplineRating: 4.8,
+      participationRating: 4.8,
+      homeworkCompletion: 95,
+      teacherRemarks: 'Enrolled at Arise and Shine Learning Point.',
+      badges: ['Enrolled']
     },
     fee: newStudent.fee || {
       monthlyFee: Number(newStudent.monthlyFee) || 1200,
       status: 'PAID',
       lastPaidDate: new Date().toISOString().split('T')[0],
-      receiptNo: `ASLP-REC-${Math.floor(10000 + Math.random() * 90000)}`,
+      receiptNo: `ASL-REC-${Math.floor(10000 + Math.random() * 90000)}`,
       nextDueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       paymentMode: 'Cash',
-      notes: 'Initial admission fee paid'
+      notes: 'Admission recorded'
     }
   };
 
-  db.students.unshift(studentRecord);
+  db.students.push(studentRecord);
   writeDB(db);
-  res.status(201).json({ success: true, student: studentRecord });
+  res.status(201).json({ success: true, student: sanitizeStudent(studentRecord) });
 });
 
-// Update student profile
-app.put('/api/students/:id', (req, res) => {
+app.put('/api/students/:id', requireAdmin, (req, res) => {
   const db = readDB();
-  const idx = db.students.findIndex(s => s.id.toUpperCase() === req.params.id.toUpperCase());
+  const idx = (db.students || []).findIndex((s) => s.id.toUpperCase() === req.params.id.toUpperCase());
   if (idx === -1) return res.status(404).json({ error: 'Student not found' });
 
   const existing = db.students[idx];
-  const updated = { ...existing, ...req.body };
-  if (req.body.monthlyFee !== undefined) {
-    updated.fee = {
-      ...(existing.fee || {}),
-      monthlyFee: Number(req.body.monthlyFee)
-    };
+  const updated = { ...existing };
+  if (req.body.name) updated.name = sanitizeText(req.body.name, 100);
+  if (req.body.grade) updated.grade = sanitizeText(req.body.grade, 80);
+  if (req.body.school) updated.school = sanitizeText(req.body.school, 150);
+  if (req.body.parentName !== undefined) updated.parentName = sanitizeText(req.body.parentName, 100);
+  if (req.body.parentPhone !== undefined) updated.parentPhone = sanitizeText(req.body.parentPhone, 20);
+  if (req.body.rollNo) updated.rollNo = sanitizeText(req.body.rollNo, 30);
+  if (req.body.gender) updated.gender = sanitizeText(req.body.gender, 20);
+  if (req.body.password && req.body.password.trim()) {
+    updated.passwordHash = hashPassword(req.body.password.trim());
+    delete updated.password;
   }
+  if (req.body.monthlyFee !== undefined) {
+    updated.fee = { ...(existing.fee || {}), monthlyFee: Number(req.body.monthlyFee) };
+  }
+
   db.students[idx] = updated;
   writeDB(db);
-  res.json({ success: true, student: db.students[idx] });
+  res.json({ success: true, student: sanitizeStudent(updated) });
 });
 
-// Update student profile photo
-app.put('/api/students/:id/photo', (req, res) => {
+app.put('/api/students/:id/photo', requireAdmin, (req, res) => {
   const db = readDB();
-  const student = (db.students || []).find(s => s.id.toUpperCase() === req.params.id.toUpperCase());
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === req.params.id.toUpperCase());
   if (!student) return res.status(404).json({ error: 'Student not found' });
 
   const { photo } = req.body;
@@ -222,38 +602,34 @@ app.put('/api/students/:id/photo', (req, res) => {
 
   student.photo = photo;
   writeDB(db);
-  res.json({ success: true, student, message: 'Student photo updated successfully' });
+  res.json({ success: true, student: sanitizeStudent(student), message: 'Student photo updated successfully' });
 });
 
-// Delete student
-app.delete('/api/students/:id', (req, res) => {
+app.delete('/api/students/:id', requireAdmin, (req, res) => {
   const db = readDB();
   const initialLen = db.students.length;
-  db.students = db.students.filter(s => s.id.toUpperCase() !== req.params.id.toUpperCase());
-
+  db.students = db.students.filter((s) => s.id.toUpperCase() !== req.params.id.toUpperCase());
   if (db.students.length === initialLen) {
     return res.status(404).json({ error: 'Student not found' });
   }
-
   writeDB(db);
   res.json({ success: true, message: 'Student removed successfully' });
 });
 
-// ----------------- ATTENDANCE UPDATES -----------------
-// Update single student attendance
-app.put('/api/students/:id/attendance', (req, res) => {
+// ----------------- ATTENDANCE UPDATES + PUSH ALERT -----------------
+app.put('/api/students/:id/attendance', requireAdmin, async (req, res) => {
   const db = readDB();
-  const student = db.students.find(s => s.id.toUpperCase() === req.params.id.toUpperCase());
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === req.params.id.toUpperCase());
   if (!student) return res.status(404).json({ error: 'Student not found' });
 
-  const { status, note, date } = req.body; // status: 'Present' | 'Absent' | 'Late'
-  const recordDate = date || new Date().toISOString().split('T')[0];
+  const status = sanitizeText(req.body.status || 'Present', 20);
+  const note = sanitizeText(req.body.note || '', 200);
+  const recordDate = req.body.date || new Date().toISOString().split('T')[0];
 
   student.attendance = student.attendance || { totalClasses: 0, attendedClasses: 0, percentage: 0, recentHistory: [] };
   student.attendance.todayStatus = status;
 
-  // Check if date already exists in recentHistory
-  const histIdx = student.attendance.recentHistory.findIndex(h => h.date === recordDate);
+  const histIdx = student.attendance.recentHistory.findIndex((h) => h.date === recordDate);
   if (histIdx >= 0) {
     student.attendance.recentHistory[histIdx].status = status;
     if (note) student.attendance.recentHistory[histIdx].note = note;
@@ -269,7 +645,6 @@ app.put('/api/students/:id/attendance', (req, res) => {
     }
   }
 
-  // Recalculate percentage
   if (student.attendance.totalClasses > 0) {
     student.attendance.percentage = Number(
       ((student.attendance.attendedClasses / student.attendance.totalClasses) * 100).toFixed(1)
@@ -277,28 +652,36 @@ app.put('/api/students/:id/attendance', (req, res) => {
   }
 
   writeDB(db);
-  res.json({ success: true, student });
+
+  // Push notification if child is marked Absent or Leave
+  if (status === 'Absent' || status === 'Leave') {
+    await sendPushNotification({
+      targetRole: 'student',
+      targetUserId: student.id,
+      title: `Attendance Alert: ${student.name}`,
+      body: `${student.name} (${student.id}) was marked ${status} on ${recordDate}.`,
+      url: '/',
+      tag: `att-${student.id}-${recordDate}`
+    });
+  }
+
+  res.json({ success: true, student: sanitizeStudent(student) });
 });
 
-// Bulk mark attendance for all students for today
-app.post('/api/attendance/bulk', (req, res) => {
+app.post('/api/attendance/bulk', requireAdmin, (req, res) => {
   const db = readDB();
-  const { status, date } = req.body; // e.g. status: 'Present'
-  const targetDate = date || new Date().toISOString().split('T')[0];
+  const status = sanitizeText(req.body.status || 'Present', 20);
+  const targetDate = req.body.date || new Date().toISOString().split('T')[0];
 
-  db.students.forEach(student => {
+  (db.students || []).forEach((student) => {
     student.attendance = student.attendance || { totalClasses: 0, attendedClasses: 0, percentage: 0, recentHistory: [] };
     student.attendance.todayStatus = status;
 
-    const histIdx = student.attendance.recentHistory.findIndex(h => h.date === targetDate);
+    const histIdx = student.attendance.recentHistory.findIndex((h) => h.date === targetDate);
     if (histIdx >= 0) {
       student.attendance.recentHistory[histIdx].status = status;
     } else {
-      student.attendance.recentHistory.unshift({
-        date: targetDate,
-        status,
-        note: `Marked ${status}`
-      });
+      student.attendance.recentHistory.unshift({ date: targetDate, status, note: `Marked ${status}` });
       student.attendance.totalClasses = (student.attendance.totalClasses || 0) + 1;
       if (status === 'Present' || status === 'Late') {
         student.attendance.attendedClasses = (student.attendance.attendedClasses || 0) + 1;
@@ -317,60 +700,76 @@ app.post('/api/attendance/bulk', (req, res) => {
 });
 
 // ----------------- BEHAVIOUR UPDATES -----------------
-app.put('/api/students/:id/behaviour', (req, res) => {
+app.put('/api/students/:id/behaviour', requireAdmin, (req, res) => {
   const db = readDB();
-  const student = db.students.find(s => s.id.toUpperCase() === req.params.id.toUpperCase());
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === req.params.id.toUpperCase());
   if (!student) return res.status(404).json({ error: 'Student not found' });
 
   const { score, teacherRemarks, grade, disciplineRating, participationRating, homeworkCompletion, badges } = req.body;
-
   student.behaviour = {
     ...student.behaviour,
     score: score !== undefined ? Number(score) : student.behaviour?.score || 90,
-    teacherRemarks: teacherRemarks || student.behaviour?.teacherRemarks || '',
-    grade: grade || (score >= 90 ? 'A+' : score >= 80 ? 'A' : score >= 70 ? 'B+' : 'B'),
+    teacherRemarks: teacherRemarks ? sanitizeText(teacherRemarks, 500) : student.behaviour?.teacherRemarks || '',
+    grade: grade ? sanitizeText(grade, 10) : (score >= 90 ? 'A+' : score >= 80 ? 'A' : score >= 70 ? 'B+' : 'B'),
     disciplineRating: disciplineRating || student.behaviour?.disciplineRating || 4.5,
     participationRating: participationRating || student.behaviour?.participationRating || 4.5,
     homeworkCompletion: homeworkCompletion || student.behaviour?.homeworkCompletion || 90,
-    badges: badges || student.behaviour?.badges || ['Good Learner']
+    badges: Array.isArray(badges) ? badges.map((b) => sanitizeText(b, 40)) : student.behaviour?.badges || ['Good Learner']
   };
 
   writeDB(db);
-  res.json({ success: true, student });
+  res.json({ success: true, student: sanitizeStudent(student) });
 });
 
-// ----------------- FEE UPDATES -----------------
-app.put('/api/students/:id/fee', (req, res) => {
+// ----------------- FEE UPDATES + UNPAID PUSH ALERT -----------------
+app.put('/api/students/:id/fee', requireAdmin, async (req, res) => {
   const db = readDB();
-  const student = db.students.find(s => s.id.toUpperCase() === req.params.id.toUpperCase());
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === req.params.id.toUpperCase());
   if (!student) return res.status(404).json({ error: 'Student not found' });
 
   const { status, monthlyFee, nextDueDate, lastPaidDate, paymentMode, notes, receiptNo } = req.body;
+  const cleanStatus = sanitizeText(status || student.fee?.status || 'PENDING', 20).toUpperCase();
 
   student.fee = {
     ...student.fee,
-    status: status || student.fee?.status || 'PENDING',
+    status: cleanStatus,
     monthlyFee: monthlyFee !== undefined ? Number(monthlyFee) : student.fee?.monthlyFee || 1200,
     nextDueDate: nextDueDate || student.fee?.nextDueDate,
-    lastPaidDate: lastPaidDate || (status === 'PAID' ? new Date().toISOString().split('T')[0] : student.fee?.lastPaidDate),
-    paymentMode: paymentMode || student.fee?.paymentMode || 'Cash',
-    notes: notes !== undefined ? notes : student.fee?.notes,
-    receiptNo: receiptNo || (status === 'PAID' ? `ASLP-REC-${Math.floor(10000 + Math.random() * 90000)}` : student.fee?.receiptNo)
+    lastPaidDate: lastPaidDate || (cleanStatus === 'PAID' ? new Date().toISOString().split('T')[0] : student.fee?.lastPaidDate),
+    paymentMode: paymentMode ? sanitizeText(paymentMode, 40) : student.fee?.paymentMode || 'Cash',
+    notes: notes !== undefined ? sanitizeText(notes, 300) : student.fee?.notes,
+    receiptNo: receiptNo || (cleanStatus === 'PAID' ? `ASL-REC-${Math.floor(10000 + Math.random() * 90000)}` : student.fee?.receiptNo)
   };
 
   writeDB(db);
-  res.json({ success: true, student });
+
+  if (cleanStatus !== 'PAID') {
+    await sendPushNotification({
+      targetRole: 'student',
+      targetUserId: student.id,
+      title: `Fee Reminder: ${student.name}`,
+      body: `Monthly tuition fee (₹${student.fee.monthlyFee}) is marked ${cleanStatus}. Please clear at the center.`,
+      url: '/',
+      tag: `fee-${student.id}`
+    });
+  }
+
+  res.json({ success: true, student: sanitizeStudent(student) });
 });
 
-// ----------------- ANNOUNCEMENTS -----------------
-app.get('/api/announcements', (req, res) => {
+// ----------------- ANNOUNCEMENTS + PUSH BROADCAST -----------------
+app.get('/api/announcements', requireAuth, (req, res) => {
   const db = readDB();
   res.json(db.announcements || []);
 });
 
-app.post('/api/announcements', (req, res) => {
+app.post('/api/announcements', requireAdmin, async (req, res) => {
   const db = readDB();
-  const { title, content, category, target, isPinned } = req.body;
+  const title = sanitizeText(req.body.title, 150);
+  const content = sanitizeText(req.body.content, 1500);
+  const category = sanitizeText(req.body.category || 'Notice', 40);
+  const target = sanitizeText(req.body.target || 'All Batches', 60);
+  const isPinned = Boolean(req.body.isPinned);
 
   if (!title || !content) {
     return res.status(400).json({ error: 'Title and content are required' });
@@ -378,77 +777,95 @@ app.post('/api/announcements', (req, res) => {
 
   const newAnn = {
     id: `ANN-${Date.now()}`,
-    title: title.trim(),
-    content: content.trim(),
-    category: category || 'Notice',
-    target: target || 'All Batches',
+    title,
+    content,
+    category,
+    target,
     date: new Date().toISOString().split('T')[0],
-    isPinned: Boolean(isPinned),
+    isPinned,
     author: 'Administration - Arise & Shine'
   };
 
   db.announcements = db.announcements || [];
   db.announcements.unshift(newAnn);
   writeDB(db);
+
+  await sendPushNotification({
+    targetRole: 'student',
+    title: `📢 ${title}`,
+    body: content.slice(0, 140),
+    url: '/',
+    tag: newAnn.id
+  });
+
   res.status(201).json({ success: true, announcement: newAnn });
 });
 
-// Update announcement by admin
-app.put('/api/announcements/:id', (req, res) => {
+app.put('/api/announcements/:id', requireAdmin, async (req, res) => {
   const db = readDB();
-  const ann = (db.announcements || []).find(a => a.id === req.params.id);
+  const ann = (db.announcements || []).find((a) => a.id === req.params.id);
   if (!ann) return res.status(404).json({ error: 'Announcement not found' });
 
-  const { title, content, category, target, isPinned } = req.body;
-  if (title) ann.title = title.trim();
-  if (content) ann.content = content.trim();
-  if (category) ann.category = category;
-  if (target) ann.target = target;
-  if (isPinned !== undefined) ann.isPinned = Boolean(isPinned);
+  if (req.body.title) ann.title = sanitizeText(req.body.title, 150);
+  if (req.body.content) ann.content = sanitizeText(req.body.content, 1500);
+  if (req.body.category) ann.category = sanitizeText(req.body.category, 40);
+  if (req.body.target) ann.target = sanitizeText(req.body.target, 60);
+  if (req.body.isPinned !== undefined) ann.isPinned = Boolean(req.body.isPinned);
   ann.updatedAt = new Date().toISOString().split('T')[0];
 
   writeDB(db);
+
+  await sendPushNotification({
+    targetRole: 'student',
+    title: `📢 Updated: ${ann.title}`,
+    body: ann.content.slice(0, 140),
+    url: '/',
+    tag: ann.id
+  });
+
   res.json({ success: true, announcement: ann });
 });
 
-app.delete('/api/announcements/:id', (req, res) => {
+app.delete('/api/announcements/:id', requireAdmin, (req, res) => {
   const db = readDB();
-  db.announcements = (db.announcements || []).filter(a => a.id !== req.params.id);
+  db.announcements = (db.announcements || []).filter((a) => a.id !== req.params.id);
   writeDB(db);
   res.json({ success: true, message: 'Announcement deleted' });
 });
 
-// ----------------- HOMEWORK (Parents share school homework) -----------------
-app.get('/api/homeworks', (req, res) => {
+// ----------------- HOMEWORK -----------------
+app.get('/api/homeworks', requireAuth, (req, res) => {
   const db = readDB();
   const { studentId } = req.query;
   let list = db.homeworks || [];
-  if (studentId) {
-    list = list.filter(h => h.studentId.toUpperCase() === studentId.toUpperCase());
+  if (req.user.role === 'student') {
+    list = list.filter((h) => h.studentId.toUpperCase() === req.user.id.toUpperCase());
+  } else if (studentId) {
+    list = list.filter((h) => h.studentId.toUpperCase() === studentId.toUpperCase());
   }
   res.json(list);
 });
 
-// Submit homework with photo by parent
-app.post('/api/homeworks', (req, res) => {
+app.post('/api/homeworks', requireAuth, (req, res) => {
   const db = readDB();
-  const { studentId, subject, description, submissionDueDate, photoUrl, schoolName } = req.body;
+  const targetStudentId = req.user.role === 'student' ? req.user.id : (req.body.studentId || '').toUpperCase();
+  const subject = sanitizeText(req.body.subject, 80);
+  const description = sanitizeText(req.body.description || 'School homework worksheet shared by parent.', 600);
 
-  if (!studentId || !subject) {
+  if (!targetStudentId || !subject) {
     return res.status(400).json({ error: 'Student ID and subject are required' });
   }
 
-  const student = db.students.find(s => s.id.toUpperCase() === studentId.toUpperCase());
-
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === targetStudentId.toUpperCase());
   const newHw = {
     id: `HW-${Date.now()}`,
-    studentId: studentId.toUpperCase(),
+    studentId: targetStudentId.toUpperCase(),
     studentName: student ? student.name : 'Student',
     grade: student ? student.grade : 'General',
-    schoolName: schoolName || (student ? student.school : ''),
-    subject: subject.trim(),
-    description: description ? description.trim() : 'School homework worksheet shared by parent.',
-    photoUrl: photoUrl || '',
+    schoolName: sanitizeText(req.body.schoolName || (student ? student.school : ''), 150),
+    subject,
+    description,
+    photoUrl: req.body.photoUrl || '',
     submittedAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'short' }),
     status: 'Submitted',
     adminRemarks: ''
@@ -460,58 +877,57 @@ app.post('/api/homeworks', (req, res) => {
   res.status(201).json({ success: true, homework: newHw });
 });
 
-// Admin deletes homework record if chosen by admin
-app.delete('/api/homeworks/:id', (req, res) => {
+app.delete('/api/homeworks/:id', requireAdmin, (req, res) => {
   const db = readDB();
-  db.homeworks = (db.homeworks || []).filter(h => h.id !== req.params.id);
+  db.homeworks = (db.homeworks || []).filter((h) => h.id !== req.params.id);
   writeDB(db);
   res.json({ success: true, message: 'Homework record deleted' });
 });
 
-// Admin reviews and updates homework status / remarks
-app.put('/api/homeworks/:id', (req, res) => {
+app.put('/api/homeworks/:id', requireAdmin, (req, res) => {
   const db = readDB();
-  const hw = (db.homeworks || []).find(h => h.id === req.params.id);
+  const hw = (db.homeworks || []).find((h) => h.id === req.params.id);
   if (!hw) return res.status(404).json({ error: 'Homework record not found' });
 
-  const { status, adminRemarks } = req.body;
-  if (status) hw.status = status;
-  if (adminRemarks !== undefined) hw.adminRemarks = adminRemarks;
+  if (req.body.status) hw.status = sanitizeText(req.body.status, 30);
+  if (req.body.adminRemarks !== undefined) hw.adminRemarks = sanitizeText(req.body.adminRemarks, 500);
 
   writeDB(db);
   res.json({ success: true, homework: hw });
 });
 
-// ----------------- FEEDBACK & QUERIES (Parents <-> Admin) -----------------
-app.get('/api/feedbacks', (req, res) => {
+// ----------------- FEEDBACK & LEAVE REQUESTS + ADMIN PUSH -----------------
+app.get('/api/feedbacks', requireAuth, (req, res) => {
   const db = readDB();
   const { studentId } = req.query;
   let list = db.feedbacks || [];
-  if (studentId) {
-    list = list.filter(f => f.studentId.toUpperCase() === studentId.toUpperCase());
+  if (req.user.role === 'student') {
+    list = list.filter((f) => f.studentId.toUpperCase() === req.user.id.toUpperCase());
+  } else if (studentId) {
+    list = list.filter((f) => f.studentId.toUpperCase() === studentId.toUpperCase());
   }
   res.json(list);
 });
 
-// Parent submits feedback / query
-app.post('/api/feedbacks', (req, res) => {
+app.post('/api/feedbacks', requireAuth, async (req, res) => {
   const db = readDB();
-  const { studentId, category, message, parentName, parentPhone } = req.body;
+  const targetStudentId = req.user.role === 'student' ? req.user.id : (req.body.studentId || '').toUpperCase();
+  const message = sanitizeText(req.body.message, 1000);
+  const category = sanitizeText(req.body.category || req.body.subject || 'Leave / Parent Message', 80);
 
-  if (!studentId || !message) {
-    return res.status(400).json({ error: 'Student ID and message query are required' });
+  if (!targetStudentId || !message) {
+    return res.status(400).json({ error: 'Student ID and message are required' });
   }
 
-  const student = db.students.find(s => s.id.toUpperCase() === studentId.toUpperCase());
-
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === targetStudentId.toUpperCase());
   const newFeedback = {
     id: `FB-${Date.now()}`,
-    studentId: studentId.toUpperCase(),
+    studentId: targetStudentId.toUpperCase(),
     studentName: student ? student.name : 'Student',
-    parentName: parentName || (student ? student.parentName : 'Parent'),
-    parentPhone: parentPhone || (student ? student.parentPhone : ''),
-    category: category || 'General Feedback',
-    message: message.trim(),
+    parentName: sanitizeText(req.body.parentName || (student ? student.parentName : 'Parent'), 100),
+    parentPhone: sanitizeText(req.body.parentPhone || (student ? student.parentPhone : ''), 20),
+    category,
+    message,
     submittedAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'short' }),
     status: 'Pending',
     adminReply: '',
@@ -521,39 +937,54 @@ app.post('/api/feedbacks', (req, res) => {
   db.feedbacks = db.feedbacks || [];
   db.feedbacks.unshift(newFeedback);
   writeDB(db);
+
+  // Push notification to Admin's phone
+  await sendPushNotification({
+    targetRole: 'admin',
+    title: `💬 ${category}: ${newFeedback.studentName}`,
+    body: `${newFeedback.parentName}: ${message.slice(0, 120)}`,
+    url: '/admin',
+    tag: newFeedback.id
+  });
+
   res.status(201).json({ success: true, feedback: newFeedback });
 });
 
-// Admin replies to parent query
-app.put('/api/feedbacks/:id', (req, res) => {
+app.put('/api/feedbacks/:id', requireAdmin, async (req, res) => {
   const db = readDB();
-  const fb = (db.feedbacks || []).find(f => f.id === req.params.id);
+  const fb = (db.feedbacks || []).find((f) => f.id === req.params.id);
   if (!fb) return res.status(404).json({ error: 'Feedback record not found' });
 
-  const { adminReply, status } = req.body;
-  if (adminReply !== undefined) fb.adminReply = adminReply;
-  fb.status = status || 'Replied';
+  if (req.body.adminReply !== undefined) fb.adminReply = sanitizeText(req.body.adminReply, 800);
+  fb.status = sanitizeText(req.body.status || 'Replied', 30);
   fb.repliedAt = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'short' });
 
   writeDB(db);
+
+  await sendPushNotification({
+    targetRole: 'student',
+    targetUserId: fb.studentId,
+    title: `Faculty Replied: ${fb.category}`,
+    body: fb.adminReply.slice(0, 140),
+    url: '/',
+    tag: `reply-${fb.id}`
+  });
+
   res.json({ success: true, feedback: fb });
 });
 
-// Admin deletes a feedback / query permanently (only when admin chooses to delete)
-app.delete('/api/feedbacks/:id', (req, res) => {
+app.delete('/api/feedbacks/:id', requireAdmin, (req, res) => {
   const db = readDB();
   const initialLen = (db.feedbacks || []).length;
-  db.feedbacks = (db.feedbacks || []).filter(f => f.id !== req.params.id);
-  
+  db.feedbacks = (db.feedbacks || []).filter((f) => f.id !== req.params.id);
   if (db.feedbacks.length === initialLen) {
     return res.status(404).json({ error: 'Feedback record not found' });
   }
-
   writeDB(db);
   res.json({ success: true, message: 'Message deleted successfully by admin' });
 });
 
-// Direct Android APK download endpoints (Students & Admins)
+// ----------------- APK & ASSETLINKS -----------------
 app.get(['/arise-and-shine.apk', '/arise-and-shine-student.apk'], (req, res) => {
   const apkDist = path.join(__dirname, 'dist', 'arise-and-shine.apk');
   const apkPublic = path.join(__dirname, 'public', 'arise-and-shine.apk');
@@ -584,7 +1015,6 @@ app.get('/arise-and-shine-admin.apk', (req, res) => {
   return res.status(404).send('Admin APK is currently being packaged. Please try again shortly.');
 });
 
-// Digital Asset Links for Android App Verification
 app.get('/.well-known/assetlinks.json', (req, res) => {
   const assetlinksPath = path.join(__dirname, 'public', '.well-known', 'assetlinks.json');
   if (fs.existsSync(assetlinksPath)) {
@@ -594,12 +1024,11 @@ app.get('/.well-known/assetlinks.json', (req, res) => {
   return res.status(404).send('Not found');
 });
 
-// Serve frontend static files if dist folder exists
+// ----------------- STATIC DIST SERVING -----------------
 const distPath = path.join(__dirname, 'dist');
 if (fs.existsSync(distPath)) {
-  // Serve static assets with no-cache on HTML and service worker
   app.use(express.static(distPath, {
-    dotfiles: 'allow',
+    dotfiles: 'deny',
     setHeaders: (res, filePath) => {
       if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -608,21 +1037,24 @@ if (fs.existsSync(distPath)) {
   }));
 
   app.use((req, res) => {
-    // Never serve index.html for API requests, assets, scripts or images
     if (
       req.path.startsWith('/api') ||
       req.path.startsWith('/assets') ||
-      /\.(js|css|png|jpg|jpeg|gif|svg|ico|json|woff2?|ttf|map|apk|aab|zip)$/i.test(req.path)
+      req.path.startsWith('/.') ||
+      /\.(js|css|png|jpg|jpeg|gif|svg|ico|json|woff2?|ttf|map|apk|aab|zip|env|bak|db|sqlite|sql|pem|key)$/i.test(req.path)
     ) {
       return res.status(404).send('Not found');
     }
-    // Only serve index.html for client-side HTML page navigation
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     res.sendFile('index.html', { root: distPath });
   });
 }
 
-// Start Server
+// Production error handler (never leak stack traces)
+app.use((err, req, res, next) => {
+  res.status(err.status || 500).json({ error: 'Request could not be processed securely.' });
+});
+
 app.listen(PORT, () => {
-  console.log(`ARISE AND SHINE LEARNING POINT API server running on port ${PORT}`);
+  console.log(`ARISE AND SHINE LEARNING POINT secure server running on port ${PORT}`);
 });

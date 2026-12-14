@@ -36,6 +36,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import PhotoModal from './PhotoModal';
+import { apiFetch, subscribeToPushNotifications } from '../utils/api';
 
 export default function AdminApp({ 
   isAdminLoggedIn, 
@@ -147,10 +148,10 @@ export default function AdminApp({
     setIsLoading(true);
     try {
       const [stRes, annRes, hwRes, fbRes] = await Promise.all([
-        fetch('/api/students'),
-        fetch('/api/announcements'),
-        fetch('/api/homeworks'),
-        fetch('/api/feedbacks'),
+        apiFetch('/api/students'),
+        apiFetch('/api/announcements'),
+        apiFetch('/api/homeworks'),
+        apiFetch('/api/feedbacks'),
       ]);
 
       if (stRes.ok) setStudentsList(await stRes.json());
@@ -177,9 +178,8 @@ export default function AdminApp({
     setIsLoggingIn(true);
 
     try {
-      const res = await fetch('/api/admin/login', {
+      const res = await apiFetch('/api/admin/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: adminUsername.trim(),
           password: adminPassword.trim(),
@@ -190,7 +190,7 @@ export default function AdminApp({
       if (!res.ok) {
         setAdminLoginError(data.error || 'Invalid Admin credentials.');
       } else {
-        onAdminLoginSuccess(data.admin);
+        onAdminLoginSuccess(data.csrfToken);
         fetchAllData();
         triggerConfetti();
       }
@@ -249,7 +249,7 @@ export default function AdminApp({
     }
 
     try {
-      const res = await fetch('/api/students', {
+      const res = await apiFetch('/api/students', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -291,7 +291,7 @@ export default function AdminApp({
     if (!editingStudent) return;
 
     try {
-      const res = await fetch(`/api/students/${editingStudent.id}`, {
+      const res = await apiFetch(`/api/students/${editingStudent.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -325,7 +325,7 @@ export default function AdminApp({
     if (!window.confirm(`Are you sure you want to delete ${name} (${id}) from the tuition roster?`)) return;
 
     try {
-      const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`/api/students/${id}`, { method: 'DELETE' });
       if (res.ok) {
         setStudentsList(studentsList.filter((s) => s.id !== id));
         notifyStudentSync(id);
@@ -341,7 +341,7 @@ export default function AdminApp({
   // Update Attendance for a Student
   const handleUpdateAttendance = async (studentId, status) => {
     try {
-      const res = await fetch(`/api/students/${studentId}/attendance`, {
+      const res = await apiFetch(`/api/students/${studentId}/attendance`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -366,7 +366,7 @@ export default function AdminApp({
   const handleToggleFeeStatus = async (studentId, currentStatus) => {
     const newStatus = currentStatus === 'PAID' ? 'PENDING' : 'PAID';
     try {
-      const res = await fetch(`/api/students/${studentId}/fee`, {
+      const res = await apiFetch(`/api/students/${studentId}/fee`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -392,7 +392,7 @@ export default function AdminApp({
     e.preventDefault();
     if (!selectedFeeStudent) return;
     try {
-      const res = await fetch(`/api/students/${selectedFeeStudent.id}/fee`, {
+      const res = await apiFetch(`/api/students/${selectedFeeStudent.id}/fee`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -431,7 +431,7 @@ export default function AdminApp({
     setIsUpdatingPhoto(true);
 
     try {
-      const res = await fetch(`/api/students/${selectedPhotoStudent.id}/photo`, {
+      const res = await apiFetch(`/api/students/${selectedPhotoStudent.id}/photo`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ photo: studentPhotoPreview }),
@@ -459,7 +459,7 @@ export default function AdminApp({
     if (!selectedHw) return;
 
     try {
-      const res = await fetch(`/api/homeworks/${selectedHw.id}`, {
+      const res = await apiFetch(`/api/homeworks/${selectedHw.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -486,7 +486,7 @@ export default function AdminApp({
     if (!selectedFb || !replyText.trim()) return;
 
     try {
-      const res = await fetch(`/api/feedbacks/${selectedFb.id}`, {
+      const res = await apiFetch(`/api/feedbacks/${selectedFb.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adminReply: replyText }),
@@ -514,7 +514,7 @@ export default function AdminApp({
     }
 
     try {
-      const res = await fetch('/api/announcements', {
+      const res = await apiFetch('/api/announcements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -543,7 +543,7 @@ export default function AdminApp({
   const handleDeleteAnnouncement = async (id) => {
     if (!window.confirm('Delete this announcement?')) return;
     try {
-      const res = await fetch(`/api/announcements/${id}`, { method: 'DELETE' });
+      const res = await apiFetch(`/api/announcements/${id}`, { method: 'DELETE' });
       if (res.ok) {
         setAnnouncementsList(announcementsList.filter(a => a.id !== id));
         notifyStudentSync('all');
@@ -624,7 +624,7 @@ export default function AdminApp({
                 <input
                   type="text"
                   required
-                  placeholder="admin"
+                  placeholder="Enter admin username"
                   value={adminUsername}
                   onChange={(e) => setAdminUsername(e.target.value)}
                   className="w-full px-4 py-3 bg-slate-950 border border-slate-700/80 rounded-2xl text-sm font-semibold text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-400 transition"
@@ -655,18 +655,11 @@ export default function AdminApp({
               </button>
             </form>
 
-            {/* Quick 1-Click Demo for Administrator */}
+            {/* Security Note */}
             <div className="mt-6 pt-4 border-t border-slate-800 text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setAdminUsername('admin');
-                  setAdminPassword('admin123');
-                }}
-                className="text-xs text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-4 cursor-pointer"
-              >
-                Fill Default Admin Credentials (admin / admin123)
-              </button>
+              <span className="text-[11px] text-emerald-400 font-semibold">
+                🔒 Protected by Server-Side Auth, CSRF & Rate Limiting
+              </span>
             </div>
           </div>
         </div>
@@ -722,7 +715,24 @@ export default function AdminApp({
             </div>
           </div>
 
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await subscribeToPushNotifications();
+                if (res.subscribed) {
+                  showToast('Admin Phone Alerts Enabled! You will get popups for parent leave/feedback.');
+                } else {
+                  showToast(res.error || 'Could not enable phone alerts.');
+                }
+              }}
+              className="px-3.5 py-2.5 bg-amber-400 hover:bg-amber-500 text-slate-950 rounded-2xl text-xs font-black flex items-center gap-1.5 transition shadow-lg cursor-pointer active:scale-95"
+              title="Receive WhatsApp-style push popups on your phone"
+            >
+              <Bell className="w-4 h-4" />
+              <span>Phone Alerts</span>
+            </button>
+
             <button
               onClick={() => setIsAddStudentOpen(true)}
               className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl text-xs font-extrabold flex items-center gap-1.5 transition shadow-lg shadow-indigo-600/25 cursor-pointer active:scale-95"

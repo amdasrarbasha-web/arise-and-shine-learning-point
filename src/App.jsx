@@ -3,6 +3,7 @@ import Navbar from './components/Navbar';
 import StudentApp from './components/StudentApp';
 import AdminApp from './components/AdminApp';
 import InstallAppModal from './components/InstallAppModal';
+import { apiFetch, setCsrfToken } from './utils/api';
 import { Phone, MapPin, Sparkles, GraduationCap, ShieldCheck, Smartphone, X } from 'lucide-react';
 
 export default function App() {
@@ -14,11 +15,9 @@ export default function App() {
     return localStorage.getItem('arise_current_portal') || 'student';
   });
 
-  // Authenticated states with persistent local memory
+  // Authenticated states (verified via secure HttpOnly server session)
   const [activeStudent, setActiveStudent] = useState(null);
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => {
-    return localStorage.getItem('arise_admin_logged_in') === 'true';
-  });
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
 
   // Mobile App Install Modal & PWA deferred prompt
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
@@ -103,8 +102,11 @@ export default function App() {
     };
   }, []);
 
-  // Fetch center info and restore active student session on mount
+  // Fetch center info and verify server-side HttpOnly session on mount
   useEffect(() => {
+    localStorage.removeItem('arise_active_student_id');
+    localStorage.removeItem('arise_admin_logged_in');
+
     fetch('/api/center')
       .then(res => res.json())
       .then(data => {
@@ -112,15 +114,18 @@ export default function App() {
       })
       .catch(err => console.error('Error fetching center info:', err));
 
-    const savedStudentId = localStorage.getItem('arise_active_student_id');
-    if (savedStudentId) {
-      fetch(`/api/students/${savedStudentId}`)
-        .then(res => (res.ok ? res.json() : null))
-        .then(studentData => {
-          if (studentData) setActiveStudent(studentData);
-        })
-        .catch(err => console.error('Error restoring student session:', err));
-    }
+    apiFetch('/api/auth/me')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!data || !data.authenticated) return;
+        if (data.csrfToken) setCsrfToken(data.csrfToken);
+        if (data.role === 'admin') {
+          setIsAdminLoggedIn(true);
+        } else if (data.role === 'student' && data.student) {
+          setActiveStudent(data.student);
+        }
+      })
+      .catch(err => console.error('Session check failed:', err));
   }, []);
 
   // Sync state changes to persistent browser memory and URL
@@ -133,24 +138,25 @@ export default function App() {
     }
   };
 
-  const handleStudentLogin = (stud) => {
+  const handleStudentLogin = (stud, csrf) => {
+    if (csrf) setCsrfToken(csrf);
     setActiveStudent(stud);
-    if (stud?.id) {
-      localStorage.setItem('arise_active_student_id', stud.id);
-    }
   };
 
-  const handleStudentLogout = () => {
+  const handleStudentLogout = async () => {
+    await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    setCsrfToken('');
     setActiveStudent(null);
-    localStorage.removeItem('arise_active_student_id');
   };
 
-  const handleAdminLoginState = (isLoggedIn) => {
-    setIsAdminLoggedIn(isLoggedIn);
+  const handleAdminLoginState = async (isLoggedIn, csrf) => {
     if (isLoggedIn) {
-      localStorage.setItem('arise_admin_logged_in', 'true');
+      if (csrf) setCsrfToken(csrf);
+      setIsAdminLoggedIn(true);
     } else {
-      localStorage.removeItem('arise_admin_logged_in');
+      await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      setCsrfToken('');
+      setIsAdminLoggedIn(false);
     }
   };
 
@@ -222,7 +228,7 @@ export default function App() {
         ) : (
           <AdminApp
             isAdminLoggedIn={isAdminLoggedIn}
-            onAdminLoginSuccess={() => handleAdminLoginState(true)}
+            onAdminLoginSuccess={(csrf) => handleAdminLoginState(true, csrf)}
             onAdminLogout={() => handleAdminLoginState(false)}
             centerInfo={centerInfo}
           />

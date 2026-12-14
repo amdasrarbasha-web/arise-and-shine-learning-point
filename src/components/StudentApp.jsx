@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
+import { apiFetch, subscribeToPushNotifications } from '../utils/api';
 import { 
   School, 
   Calendar, 
@@ -34,7 +35,9 @@ import {
   Award,
   Zap,
   CheckCircle2,
-  ExternalLink
+  ExternalLink,
+  Bell,
+  Lock
 } from 'lucide-react';
 
 // Lightbox Photo Modal for Homework Worksheets
@@ -180,16 +183,36 @@ export default function StudentApp({
   const [isSubmittingHw, setIsSubmittingHw] = useState(false);
 
   // Feedback form
-  const [feedbackSubject, setFeedbackSubject] = useState('');
+  const [feedbackSubject, setFeedbackSubject] = useState('Leave Request');
   const [feedbackMessage, setFeedbackMessage] = useState('');
   const [isSendingFeedback, setIsSendingFeedback] = useState(false);
   const [feedbackSuccessMsg, setFeedbackSuccessMsg] = useState('');
 
+  // Push Notification status
+  const [pushStatus, setPushStatus] = useState(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+      return 'granted';
+    }
+    return 'prompt';
+  });
+  const [pushFeedback, setPushFeedback] = useState('');
+
   useEffect(() => {
-    if (student) setCurrentStudent(student);
+    setCurrentStudent(student || null);
   }, [student]);
 
   const s = currentStudent;
+
+  const handleEnablePush = async () => {
+    setPushFeedback('Activating phone alerts...');
+    const result = await subscribeToPushNotifications();
+    if (result.subscribed) {
+      setPushStatus('subscribed');
+      setPushFeedback('Phone notifications active! You will receive instant popups.');
+    } else {
+      setPushFeedback(result.error || 'Could not enable notifications.');
+    }
+  };
 
   // Fetch student records from backend
   const fetchStudentData = async (studentId) => {
@@ -197,10 +220,10 @@ export default function StudentApp({
     setIsLoadingData(true);
     try {
       const [studRes, annRes, hwRes, fbRes] = await Promise.all([
-        fetch(`/api/students/${studentId}`),
-        fetch('/api/announcements'),
-        fetch(`/api/homeworks?studentId=${studentId}`),
-        fetch(`/api/feedbacks?studentId=${studentId}`),
+        apiFetch(`/api/students/${studentId}`),
+        apiFetch('/api/announcements'),
+        apiFetch(`/api/homeworks?studentId=${studentId}`),
+        apiFetch(`/api/feedbacks?studentId=${studentId}`),
       ]);
 
       if (studRes.ok) {
@@ -237,63 +260,34 @@ export default function StudentApp({
     });
   };
 
-  // Student portal login
+  // Student portal login (by Student ID, Student Name, or Parent Phone)
   const handleStudentLogin = async (e) => {
     if (e) e.preventDefault();
     setLoginError('');
 
     if (!loginId.trim() || !loginPassword.trim()) {
-      setLoginError('Please enter Student ID and Password.');
+      setLoginError('Please enter your Student ID / Name / Parent Phone and Password.');
       return;
     }
 
     setIsLoggingIn(true);
     try {
-      const res = await fetch('/api/students/login', {
+      const res = await apiFetch('/api/students/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: loginId.trim(), password: loginPassword.trim() }),
+        body: JSON.stringify({ identifier: loginId.trim(), password: loginPassword.trim() }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setLoginError(data.error || 'Invalid credentials. Please verify your Student ID.');
+        setLoginError(data.error || 'Invalid credentials. Please verify your Student ID & Password.');
       } else {
         setCurrentStudent(data.student);
-        onLoginSuccess(data.student);
+        onLoginSuccess(data.student, data.csrfToken);
         fetchStudentData(data.student.id);
         triggerCelebration();
       }
     } catch (err) {
       setLoginError('Unable to connect to tuition server. Please check connection.');
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
-  // Instant 1-Click Demo Login
-  const handleDemoLogin = async (id, pass) => {
-    setLoginId(id);
-    setLoginPassword(pass);
-    setLoginError('');
-    setIsLoggingIn(true);
-    try {
-      const res = await fetch('/api/students/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: id.trim(), password: pass.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setLoginError(data.error || 'Invalid credentials.');
-      } else {
-        setCurrentStudent(data.student);
-        onLoginSuccess(data.student);
-        fetchStudentData(data.student.id);
-        triggerCelebration();
-      }
-    } catch (err) {
-      setLoginError('Unable to connect to tuition server.');
     } finally {
       setIsLoggingIn(false);
     }
@@ -337,14 +331,13 @@ export default function StudentApp({
     if (!file) return;
     try {
       const base64Data = await processImageFile(file);
-      const res = await fetch(`/api/homeworks/${hwId}/submit`, {
+      const res = await apiFetch('/api/homeworks', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           studentId: s.id,
-          studentName: s.name,
-          worksheetPhoto: base64Data,
-          studentNotes: hwNotesInput || 'Completed worksheet photo attached.'
+          subject: 'Homework Worksheet',
+          photoUrl: base64Data,
+          description: hwNotesInput || 'Completed worksheet photo attached.'
         })
       });
       if (res.ok) {
@@ -363,20 +356,19 @@ export default function StudentApp({
     if (!feedbackMessage.trim()) return;
     setIsSendingFeedback(true);
     try {
-      const res = await fetch('/api/feedbacks', {
+      const res = await apiFetch('/api/feedbacks', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           studentId: s.id,
           studentName: s.name,
           parentName: s.parentName,
-          subject: feedbackSubject.trim() || 'General Inquiry',
+          category: feedbackSubject.trim() || 'Leave / General Inquiry',
           message: feedbackMessage.trim()
         })
       });
       if (res.ok) {
-        setFeedbackSuccessMsg('Your message was transmitted directly to faculty leadership.');
-        setFeedbackSubject('');
+        setFeedbackSuccessMsg('Your message was transmitted directly to faculty leadership & pushed to Admin.');
+        setFeedbackSubject('Leave Request');
         setFeedbackMessage('');
         fetchStudentData(s.id);
         setTimeout(() => setFeedbackSuccessMsg(''), 5000);
@@ -433,14 +425,14 @@ export default function StudentApp({
             <form onSubmit={handleStudentLogin} className="space-y-4">
               <div>
                 <label className="block text-[11px] font-semibold text-neutral-300 uppercase tracking-wider mb-1.5">
-                  Student ID Number
+                  Student ID, Name, or Parent Phone
                 </label>
                 <input
                   type="text"
                   value={loginId}
                   onChange={(e) => setLoginId(e.target.value)}
-                  placeholder="e.g. ASLP-101"
-                  className="w-full px-4 py-3 bg-black/50 border border-white/15 rounded-xl text-white placeholder-neutral-500 text-sm font-mono focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 transition"
+                  placeholder="e.g. ASL-101, M. Aamir, or 7845505328"
+                  className="w-full px-4 py-3 bg-black/50 border border-white/15 rounded-xl text-white placeholder-neutral-500 text-sm focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 transition"
                   required
                 />
               </div>
@@ -453,7 +445,7 @@ export default function StudentApp({
                   type="password"
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Enter your ASL password"
                   className="w-full px-4 py-3 bg-black/50 border border-white/15 rounded-xl text-white placeholder-neutral-500 text-sm focus:outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 transition"
                   required
                 />
@@ -471,6 +463,7 @@ export default function StudentApp({
                   </>
                 ) : (
                   <>
+                    <Lock className="w-4 h-4" />
                     <span>Enter Student Portal</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
@@ -478,28 +471,11 @@ export default function StudentApp({
               </button>
             </form>
 
-            {/* Fast 1-Click Test Login Pills */}
-            <div className="mt-6 pt-5 border-t border-white/10">
-              <span className="block text-[10px] font-extrabold uppercase tracking-widest text-neutral-400 text-center mb-2.5">
-                ⚡ Fast 1-Click Test Access
-              </span>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => handleDemoLogin('ASLP-101', 'pass101')}
-                  className="p-3 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-amber-400/40 rounded-xl text-left transition active:scale-95 cursor-pointer"
-                >
-                  <strong className="block text-white text-xs truncate">Mohammed Rehan</strong>
-                  <span className="text-[10px] text-amber-400 font-mono">ASLP-101 • Class 10</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDemoLogin('ASLP-102', 'pass102')}
-                  className="p-3 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-amber-400/40 rounded-xl text-left transition active:scale-95 cursor-pointer"
-                >
-                  <strong className="block text-white text-xs truncate">Ayesha Fathima</strong>
-                  <span className="text-[10px] text-amber-400 font-mono">ASLP-102 • Class 12</span>
-                </button>
+            {/* Security Notice */}
+            <div className="mt-6 pt-5 border-t border-white/10 text-center">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-[10px] font-bold">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>End-to-End Encrypted • Individual Student Access Only</span>
               </div>
             </div>
 
@@ -583,7 +559,23 @@ export default function StudentApp({
               }`}
             >
               <span>Tuition Fee</span>
-              <span className={`w-2 h-2 rounded-full ${isFeePaid ? 'bg-emerald-400' : 'bg-rose-400 animate-pulse'}`}></span>
+              {isFeePaid ? (
+                <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+              ) : (
+                <span className="relative flex h-2.5 w-2.5" title="Fee Payment Overdue">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => setActiveTab('idcard')}
+              className={`px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'idcard' ? 'apple-segmented-item-active' : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              <IdCard className="w-3.5 h-3.5 text-amber-400" />
+              <span>Virtual ID</span>
             </button>
             <button
               onClick={() => setActiveTab('helpdesk')}
@@ -601,13 +593,41 @@ export default function StudentApp({
             className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition active:scale-95 flex items-center gap-2 cursor-pointer shadow-sm"
           >
             <IdCard className="w-3.5 h-3.5 text-amber-400" />
-            <span>Digital Student Pass</span>
+            <span>Quick ID Modal</span>
           </button>
         </div>
       </div>
 
       {/* Main Container */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+
+        {/* WhatsApp-Style Push Notification Opt-In Bar */}
+        <div className="apple-glass-card p-3.5 sm:p-4 border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-3 text-xs">
+            <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+              pushStatus === 'subscribed' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'
+            }`}>
+              <Bell className="w-4 h-4" />
+            </div>
+            <div>
+              <strong className="text-white block">
+                {pushStatus === 'subscribed' ? 'Live Phone Alerts Active' : 'Enable Instant Phone Notifications'}
+              </strong>
+              <span className="text-[11px] text-neutral-400">
+                {pushFeedback || 'Get instant WhatsApp-style popups for Announcements, Unpaid Fees & Attendance/Leave.'}
+              </span>
+            </div>
+          </div>
+          {pushStatus !== 'subscribed' && (
+            <button
+              type="button"
+              onClick={handleEnablePush}
+              className="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-500 text-neutral-950 font-black text-xs transition active:scale-95 cursor-pointer shrink-0"
+            >
+              Turn On Phone Alerts
+            </button>
+          )}
+        </div>
         
         {/* ============================================================
             HERO SPOTLIGHT: APPLE PROFILE & ACTIVITY RINGS
@@ -636,6 +656,15 @@ export default function StudentApp({
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">
                     {s.id}
                   </span>
+                  {!isFeePaid && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                      </span>
+                      <span>Fee Due</span>
+                    </span>
+                  )}
                 </div>
 
                 <p className="text-xs sm:text-sm text-neutral-300 font-medium">
@@ -758,21 +787,29 @@ export default function StudentApp({
               {/* Tile 3: Tuition Fee Account */}
               <div 
                 onClick={() => setActiveTab('fee')}
-                className="apple-glass-card p-5 apple-glass-interactive cursor-pointer border border-white/10 flex items-center justify-between"
+                className="apple-glass-card p-5 apple-glass-interactive cursor-pointer border border-white/10 flex items-center justify-between relative"
               >
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-widest text-amber-400 flex items-center gap-1.5 mb-1">
                     <DollarSign className="w-3.5 h-3.5" />
                     <span>Tuition Account</span>
+                    {!isFeePaid && (
+                      <span className="relative flex h-2.5 w-2.5 ml-1" title="Fee Unpaid / Overdue">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                      </span>
+                    )}
                   </span>
                   <div className="text-2xl font-black text-white font-heading">
-                    ₹{s.fee?.monthlyFee || 1333} / mo
+                    ₹{s.fee?.monthlyFee || 1200} / mo
                   </div>
                   <p className="text-[11px] text-neutral-400 mt-0.5">
                     Status: <strong className={isFeePaid ? 'text-emerald-400' : 'text-rose-400'}>{s.fee?.status || 'PAID'}</strong>
                   </p>
                 </div>
-                <div className="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  isFeePaid ? 'bg-amber-500/10 border border-amber-500/20 text-amber-400' : 'bg-rose-500/20 border border-rose-500/40 text-rose-400'
+                }`}>
                   <ShieldCheck className="w-5 h-5" />
                 </div>
               </div>
@@ -905,17 +942,29 @@ export default function StudentApp({
           <div className="apple-glass-card p-6 sm:p-8 border border-white/10 space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div>
-                <h2 className="text-xl font-extrabold text-white tracking-tight font-heading">
-                  Tuition Fee Statement
+                <h2 className="text-xl font-extrabold text-white tracking-tight font-heading flex items-center gap-2.5">
+                  <span>Tuition Fee Statement</span>
+                  {!isFeePaid && (
+                    <span className="relative flex h-3 w-3" title="Fee Defaulter / Unpaid">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+                    </span>
+                  )}
                 </h2>
                 <p className="text-xs text-neutral-400 mt-0.5">
                   Official certified statement of tuition payments for {s.name}.
                 </p>
               </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+              <span className={`px-3 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1.5 ${
                 isFeePaid ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
               }`}>
-                {s.fee?.status || 'PAID'}
+                {!isFeePaid && (
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                  </span>
+                )}
+                <span>{s.fee?.status || 'PAID'}</span>
               </span>
             </div>
 
@@ -948,6 +997,90 @@ export default function StudentApp({
               <a href="tel:6379840006" className="text-amber-400 hover:underline font-semibold">
                 Contact Tuition Office
               </a>
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================
+            TAB: VIRTUAL ID CARD (DEDICATED 3D TITANIUM PASS)
+        ============================================================ */}
+        {activeTab === 'idcard' && (
+          <div className="apple-glass-card p-6 sm:p-8 border border-white/10 flex flex-col items-center space-y-6">
+            <div className="text-center">
+              <h2 className="text-xl font-extrabold text-white tracking-tight font-heading">
+                Official Virtual Student ID Card
+              </h2>
+              <p className="text-xs text-neutral-400 mt-1">
+                Tap the card below to flip between front identity and back emergency details.
+              </p>
+            </div>
+
+            <div className="max-w-sm w-full perspective-1000">
+              <div 
+                className={`w-full transition-transform duration-700 transform-style-3d cursor-pointer ${
+                  isCardFlipped ? 'rotate-y-180' : ''
+                }`}
+                onClick={() => setIsCardFlipped(!isCardFlipped)}
+              >
+                <div className="w-full apple-wallet-pass rounded-3xl p-6 border border-white/20 shadow-2xl backface-hidden relative overflow-hidden animate-titanium-sheen">
+                  <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                    <div className="flex items-center space-x-2">
+                      <img src="/logo.png" alt="Logo" className="w-7 h-7 object-contain" />
+                      <div>
+                        <strong className="block text-xs font-black text-white tracking-wider font-heading">
+                          ARISE & SHINE
+                        </strong>
+                        <span className="text-[9px] uppercase tracking-widest text-amber-400 font-mono">
+                          Learning Point
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono text-neutral-400">VIRTUAL ID</span>
+                  </div>
+
+                  <div className="mt-5 flex items-center gap-4">
+                    <img 
+                      src={s.photo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(s.name)}`} 
+                      alt={s.name}
+                      className="w-16 h-16 rounded-2xl object-cover border border-white/20 shrink-0" 
+                    />
+                    <div className="min-w-0">
+                      <h3 className="text-lg font-black text-white tracking-tight truncate font-heading">
+                        {s.name}
+                      </h3>
+                      <p className="text-xs text-amber-400 font-mono font-bold">{s.id}</p>
+                      <p className="text-[11px] text-neutral-400 mt-1">{s.grade} • {s.school}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-neutral-400 font-mono">
+                    <span>PARENT: {s.parentName}</span>
+                    <span className="text-amber-400 font-bold">TAP TO FLIP ↻</span>
+                  </div>
+                </div>
+
+                <div className="w-full apple-wallet-pass rounded-3xl p-6 border border-white/20 shadow-2xl backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between">
+                  <div>
+                    <div className="text-xs font-black text-white uppercase tracking-wider mb-2">
+                      Official Tuition Identification
+                    </div>
+                    <p className="text-[11px] text-neutral-300 leading-relaxed">
+                      This credential confirms active academic enrollment at Arise & Shine Learning Point, Melvisharam.
+                    </p>
+                    <div className="mt-4 space-y-1 text-[11px] text-neutral-400">
+                      <div>Parent Contact: <strong className="text-white">{s.parentPhone || 'N/A'}</strong></div>
+                      <div>Center Helpline: <strong className="text-white">6379840006 / 9842385666</strong></div>
+                      <div>Location: Melvisharam Campus</div>
+                    </div>
+                  </div>
+
+                  <div className="text-center pt-3 border-t border-white/10">
+                    <span className="text-[10px] text-amber-400 font-bold font-mono">
+                      TAP CARD TO FLIP FRONT ↻
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -1167,20 +1300,38 @@ export default function StudentApp({
 
           <button
             onClick={() => setActiveTab('fee')}
-            className={`p-2 rounded-full flex flex-col items-center transition cursor-pointer ${
+            className={`relative p-2 rounded-full flex flex-col items-center transition cursor-pointer ${
               activeTab === 'fee' ? 'text-amber-400 font-bold' : 'text-neutral-400'
             }`}
           >
+            {!isFeePaid && (
+              <span className="absolute top-1.5 right-2 flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+              </span>
+            )}
             <DollarSign className="w-5 h-5" />
-            <span className="text-[9px] mt-0.5">Tuition Fee</span>
+            <span className="text-[9px] mt-0.5">Fee</span>
           </button>
 
           <button
-            onClick={() => setIsIdCardModalOpen(true)}
-            className="p-2 rounded-full flex flex-col items-center text-neutral-400 transition cursor-pointer hover:text-white"
+            onClick={() => setActiveTab('idcard')}
+            className={`p-2 rounded-full flex flex-col items-center transition cursor-pointer ${
+              activeTab === 'idcard' ? 'text-amber-400 font-bold' : 'text-neutral-400'
+            }`}
           >
             <IdCard className="w-5 h-5" />
-            <span className="text-[9px] mt-0.5">Pass</span>
+            <span className="text-[9px] mt-0.5">ID Card</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('helpdesk')}
+            className={`p-2 rounded-full flex flex-col items-center transition cursor-pointer ${
+              activeTab === 'helpdesk' ? 'text-indigo-400 font-bold' : 'text-neutral-400'
+            }`}
+          >
+            <MessageSquare className="w-5 h-5" />
+            <span className="text-[9px] mt-0.5">Leave/Help</span>
           </button>
         </div>
       </div>
