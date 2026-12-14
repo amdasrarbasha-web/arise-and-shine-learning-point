@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v9 - Black Logo T-Shirt + Splash + Cloud Backup
-const CACHE_NAME = 'arise-shine-v9-tshirt-splash';
+// Arise and Shine Learning Point Service Worker v10 - Realistic Studio Portraits + Left Chest Logo
+const CACHE_NAME = 'arise-shine-v10-realistic';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',
