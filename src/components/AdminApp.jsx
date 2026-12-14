@@ -734,6 +734,67 @@ export default function AdminApp({
             <button
               type="button"
               onClick={async () => {
+                try {
+                  const res = await apiFetch('/api/admin/backup');
+                  if (!res.ok) return showToast('Backup export failed.');
+                  const data = await res.json();
+                  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `arise-and-shine-backup-${new Date().toISOString().split('T')[0]}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  showToast('Cloud Backup Downloaded Safely!');
+                } catch {
+                  showToast('Could not download backup.');
+                }
+              }}
+              className="px-3.5 py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              title="Download full anti-wipe cloud backup snapshot"
+            >
+              <Save className="w-4 h-4" />
+              <span>Cloud Backup</span>
+            </button>
+
+            <label
+              className="px-3.5 py-2.5 bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer active:scale-95"
+              title="Restore students & records from a cloud backup JSON"
+            >
+              <Upload className="w-4 h-4 text-indigo-400" />
+              <span>Restore</span>
+              <input
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const text = await file.text();
+                    const snapshot = JSON.parse(text);
+                    const res = await apiFetch('/api/admin/restore', {
+                      method: 'POST',
+                      body: JSON.stringify({ snapshot })
+                    });
+                    if (res.ok) {
+                      const out = await res.json();
+                      showToast(`Restored ${out.restoredStudents} students from Cloud Backup!`);
+                      fetchAllData();
+                    } else {
+                      showToast('Invalid backup file.');
+                    }
+                  } catch {
+                    showToast('Failed to restore backup file.');
+                  }
+                  e.target.value = '';
+                }}
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={async () => {
                 const res = await subscribeToPushNotifications();
                 if (res.subscribed) {
                   showToast('Admin Phone Alerts Enabled! You will get popups for parent leave/feedback.');

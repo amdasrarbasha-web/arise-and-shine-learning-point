@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v8 - Auto-Heal + Sibling Switch + Studio Photos
-const CACHE_NAME = 'arise-shine-v8-autoheal';
+// Arise and Shine Learning Point Service Worker v9 - Black Logo T-Shirt + Splash + Cloud Backup
+const CACHE_NAME = 'arise-shine-v9-tshirt-splash';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',

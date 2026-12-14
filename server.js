@@ -85,7 +85,7 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=(self)');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.unsplash.com https://api.dicebear.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.unsplash.com https://api.dicebear.com; media-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
   );
   if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -293,10 +293,43 @@ function writeDB(data) {
     fs.writeFileSync(tmpFile, payload, 'utf8');
     fs.renameSync(tmpFile, DB_FILE);
     fs.writeFileSync(BACKUP_FILE, payload, 'utf8');
+    syncCloudBackup(payload);
     return true;
   } catch (err) {
     console.error('Error writing DB:', err.message);
     return false;
+  }
+}
+
+let cloudBackupTimer = null;
+function syncCloudBackup(payload) {
+  const webhook = process.env.CLOUD_BACKUP_WEBHOOK_URL;
+  if (!webhook) return;
+  if (cloudBackupTimer) clearTimeout(cloudBackupTimer);
+  cloudBackupTimer = setTimeout(() => {
+    fetch(webhook, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        service: 'arise-and-shine-learning-point',
+        timestamp: new Date().toISOString(),
+        snapshot: JSON.parse(payload)
+      })
+    }).catch(() => {});
+  }, 3000);
+}
+
+function logAudit(db, actor, action, details) {
+  db.auditLog = db.auditLog || [];
+  db.auditLog.unshift({
+    id: `AUD-${Date.now()}`,
+    timestamp: new Date().toISOString(),
+    actor: actor || 'admin',
+    action,
+    details
+  });
+  if (db.auditLog.length > 100) {
+    db.auditLog = db.auditLog.slice(0, 100);
   }
 }
 
@@ -739,11 +772,12 @@ app.put('/api/students/:id/photo', requireAdmin, (req, res) => {
 
 app.delete('/api/students/:id', requireAdmin, (req, res) => {
   const db = readDB();
-  const initialLen = db.students.length;
-  db.students = db.students.filter((s) => s.id.toUpperCase() !== req.params.id.toUpperCase());
-  if (db.students.length === initialLen) {
+  const target = (db.students || []).find((s) => s.id.toUpperCase() === req.params.id.toUpperCase());
+  if (!target) {
     return res.status(404).json({ error: 'Student not found' });
   }
+  db.students = db.students.filter((s) => s.id.toUpperCase() !== req.params.id.toUpperCase());
+  logAudit(db, req.user.id, 'DELETE_STUDENT', `Removed ${target.name} (${target.id})`);
   writeDB(db);
   res.json({ success: true, message: 'Student removed successfully' });
 });
@@ -1112,8 +1146,48 @@ app.delete('/api/feedbacks/:id', requireAdmin, (req, res) => {
   if (db.feedbacks.length === initialLen) {
     return res.status(404).json({ error: 'Feedback record not found' });
   }
+  logAudit(db, req.user.id, 'DELETE_FEEDBACK', `Removed feedback ${req.params.id}`);
   writeDB(db);
   res.json({ success: true, message: 'Message deleted successfully by admin' });
+});
+
+// ----------------- CLOUD BACKUP, RESTORE & ANTI-WIPE AUDIT LOG -----------------
+app.get('/api/admin/backup', requireAdmin, (req, res) => {
+  const db = readDB();
+  const snapshot = {
+    exportedAt: new Date().toISOString(),
+    exportedBy: req.user.id,
+    centerInfo: db.centerInfo || {},
+    students: db.students || [],
+    announcements: db.announcements || [],
+    homeworks: db.homeworks || [],
+    feedbacks: db.feedbacks || [],
+    auditLog: db.auditLog || []
+  };
+  logAudit(db, req.user.id, 'EXPORT_BACKUP', `Downloaded full cloud backup (${snapshot.students.length} students)`);
+  writeDB(db);
+  res.setHeader('Content-Disposition', `attachment; filename="arise-and-shine-backup-${new Date().toISOString().split('T')[0]}.json"`);
+  res.json(snapshot);
+});
+
+app.post('/api/admin/restore', requireAdmin, (req, res) => {
+  const { snapshot } = req.body;
+  if (!snapshot || !Array.isArray(snapshot.students)) {
+    return res.status(400).json({ error: 'Invalid backup snapshot format. Must contain students array.' });
+  }
+  const db = readDB();
+  db.students = snapshot.students;
+  if (Array.isArray(snapshot.announcements)) db.announcements = snapshot.announcements;
+  if (Array.isArray(snapshot.homeworks)) db.homeworks = snapshot.homeworks;
+  if (Array.isArray(snapshot.feedbacks)) db.feedbacks = snapshot.feedbacks;
+  logAudit(db, req.user.id, 'RESTORE_BACKUP', `Restored ${snapshot.students.length} students from cloud backup`);
+  writeDB(db);
+  res.json({ success: true, restoredStudents: db.students.length });
+});
+
+app.get('/api/admin/audit-log', requireAdmin, (req, res) => {
+  const db = readDB();
+  res.json(db.auditLog || []);
 });
 
 // ----------------- APK & ASSETLINKS -----------------

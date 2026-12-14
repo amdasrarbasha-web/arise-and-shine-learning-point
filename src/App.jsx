@@ -15,6 +15,14 @@ export default function App() {
     return localStorage.getItem('arise_current_portal') || 'student';
   });
 
+  // Animated Logo Assembly Splash Screen
+  const [showSplash, setShowSplash] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 3800);
+    return () => clearTimeout(timer);
+  }, []);
+
   // Authenticated states (verified via secure HttpOnly server session)
   const [activeStudent, setActiveStudent] = useState(null);
   const [siblingsList, setSiblingsList] = useState([]);
@@ -166,6 +174,32 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-black text-[#f5f5f7] flex flex-col selection:bg-indigo-500 selection:text-white pb-safe relative overflow-x-hidden">
+      {/* Animated Logo Assembly Loading Screen */}
+      {showSplash && (
+        <div className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center p-6 animate-fadeIn">
+          <div className="relative max-w-sm w-full flex flex-col items-center">
+            <video
+              src="/arise-and-shine-logo.mp4"
+              autoPlay
+              muted
+              playsInline
+              onEnded={() => setShowSplash(false)}
+              className="w-64 h-64 sm:w-80 sm:h-80 object-contain rounded-3xl"
+            />
+            <p className="mt-4 text-xs uppercase tracking-[0.25em] text-amber-400 font-bold animate-pulse">
+              Arise & Shine Learning Point
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowSplash(false)}
+              className="mt-6 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-neutral-300 transition cursor-pointer"
+            >
+              Continue →
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Ambient Lighting Orbs */}
       <div className="fixed top-0 left-1/3 w-[600px] h-[600px] bg-indigo-600/10 rounded-full blur-[140px] pointer-events-none -z-10"></div>
       <div className="fixed top-1/2 right-0 w-[450px] h-[450px] bg-amber-500/5 rounded-full blur-[120px] pointer-events-none -z-10"></div>
