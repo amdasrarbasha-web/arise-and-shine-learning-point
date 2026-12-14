@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v12 - Mobile Clean + Student-Only Portal
-const CACHE_NAME = 'arise-shine-v12-mobile';
+// Arise and Shine Learning Point Service Worker v13 - In-Place 3D ID Card Flip
+const CACHE_NAME = 'arise-shine-v13-inplace';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',

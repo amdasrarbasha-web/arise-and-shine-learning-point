@@ -938,12 +938,12 @@ export default function StudentApp({
               <div className="flex justify-center">
                 <div className="max-w-sm w-full perspective-1000">
                   <div
-                    className={`w-full min-h-[220px] transition-transform duration-700 transform-style-3d cursor-pointer relative ${
+                    className={`w-full h-[245px] transition-transform duration-700 transform-style-3d origin-center cursor-pointer relative ${
                       isCardFlipped ? 'rotate-y-180' : ''
                     }`}
                     onClick={() => setIsCardFlipped(!isCardFlipped)}
                   >
-                    <div className="w-full apple-wallet-pass rounded-3xl p-6 border border-white/20 shadow-2xl backface-hidden relative overflow-hidden animate-titanium-sheen">
+                    <div className="w-full h-full apple-wallet-pass rounded-3xl p-5 sm:p-6 border border-white/20 shadow-2xl backface-hidden absolute inset-0 overflow-hidden animate-titanium-sheen flex flex-col justify-between">
                       <div className="flex items-center justify-between pb-3 border-b border-white/10">
                         <div className="flex items-center space-x-2">
                           <img src="/logo.png" alt="Logo" className="w-7 h-7 object-contain" />
@@ -1302,12 +1302,12 @@ export default function StudentApp({
 
             <div className="max-w-sm w-full perspective-1000">
               <div 
-                className={`w-full transition-transform duration-700 transform-style-3d cursor-pointer ${
+                className={`w-full h-[245px] transition-transform duration-700 transform-style-3d origin-center cursor-pointer relative ${
                   isCardFlipped ? 'rotate-y-180' : ''
                 }`}
                 onClick={() => setIsCardFlipped(!isCardFlipped)}
               >
-                <div className="w-full apple-wallet-pass rounded-3xl p-6 border border-white/20 shadow-2xl backface-hidden relative overflow-hidden animate-titanium-sheen">
+                <div className="w-full h-full apple-wallet-pass rounded-3xl p-5 sm:p-6 border border-white/20 shadow-2xl backface-hidden absolute inset-0 overflow-hidden animate-titanium-sheen flex flex-col justify-between">
                   <div className="flex items-center justify-between pb-3 border-b border-white/10">
                     <div className="flex items-center space-x-2">
                       <img src="/logo.png" alt="Logo" className="w-7 h-7 object-contain" />
@@ -1474,13 +1474,13 @@ export default function StudentApp({
 
             {/* 3D Flip Card */}
             <div 
-              className={`w-full transition-transform duration-700 transform-style-3d cursor-pointer ${
+              className={`w-full h-[245px] transition-transform duration-700 transform-style-3d origin-center cursor-pointer relative ${
                 isCardFlipped ? 'rotate-y-180' : ''
               }`}
               onClick={() => setIsCardFlipped(!isCardFlipped)}
             >
-              {/* FRONT: Apple Wallet Titanium Pass */}
-              <div className="w-full apple-wallet-pass rounded-3xl p-6 border border-white/20 shadow-2xl backface-hidden relative overflow-hidden animate-titanium-sheen">
+              {/* FRONT: Virtual Student Pass */}
+              <div className="w-full h-full apple-wallet-pass rounded-3xl p-5 sm:p-6 border border-white/20 shadow-2xl backface-hidden absolute inset-0 overflow-hidden animate-titanium-sheen flex flex-col justify-between">
                 {/* Header */}
                 <div className="flex items-center justify-between pb-3 border-b border-white/10">
                   <div className="flex items-center space-x-2">
