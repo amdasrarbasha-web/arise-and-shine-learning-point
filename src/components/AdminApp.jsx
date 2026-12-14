@@ -106,6 +106,8 @@ export default function AdminApp({
   const [newStudName, setNewStudName] = useState('');
   const [newStudGender, setNewStudGender] = useState('Male');
   const [newStudGrade, setNewStudGrade] = useState('Class 10 - State Board');
+  const [newStudBoard, setNewStudBoard] = useState('Matric');
+  const [isSendingReminders, setIsSendingReminders] = useState(false);
   const [newStudSchool, setNewStudSchool] = useState('Islamiah Higher Secondary School, Melvisharam');
   const [newStudParentName, setNewStudParentName] = useState('');
   const [newStudParentPhone, setNewStudParentPhone] = useState('');
@@ -263,6 +265,7 @@ export default function AdminApp({
           name: newStudName.trim(),
           gender: newStudGender,
           grade: newStudGrade,
+          board: newStudBoard,
           school: newStudSchool,
           parentName: newStudParentName.trim() || 'Parent',
           parentPhone: newStudParentPhone.trim() || '9842385666',
@@ -278,7 +281,9 @@ export default function AdminApp({
         setNewStudId('');
         setNewStudName('');
         setNewStudPhoto('');
-        showToast(`Enrolled ${data.student.name} successfully!`);
+        setNewStudBoard('Matric');
+        showToast(`Enrolled ${data.student.name} — ${data.dailySubjectsCount || 3} daily MCQ subjects activated!`);
+        fetchAllData();
         notifyStudentSync(data.student.id);
         triggerConfetti();
       } else {
@@ -287,6 +292,31 @@ export default function AdminApp({
       }
     } catch (err) {
       alert('Failed to connect to server.');
+    }
+  };
+
+  const handleRemindPending = async (studentId = null) => {
+    setIsSendingReminders(true);
+    try {
+      const res = await apiFetch('/api/admin/assignments/remind-pending', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(studentId ? { studentId } : {}),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast(
+          studentId
+            ? `Sent assignment reminder notification to ${studentId}'s parent mobile!`
+            : `Sent assignment reminders to ${data.remindedCount} pending student(s)!`
+        );
+      } else {
+        alert(data.error || 'Could not send reminder notifications.');
+      }
+    } catch (err) {
+      alert('Network error sending reminders.');
+    } finally {
+      setIsSendingReminders(false);
     }
   };
 
@@ -305,6 +335,7 @@ export default function AdminApp({
           gender: editingStudent.gender,
           password: editingStudent.newPassword || editingStudent.password || '',
           grade: editingStudent.grade,
+          board: editingStudent.board || 'Matric',
           school: editingStudent.school,
           rollNo: editingStudent.rollNo,
           joinDate: editingStudent.joinDate,
@@ -1638,11 +1669,24 @@ export default function AdminApp({
                 Live scores across CBSE & Tamil Nadu Matric syllabi (15 Marks / Subject, 24h auto-rotation • {assignmentsData?.date || 'Today'}).
               </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-center">
-                <div className="text-[10px] uppercase text-slate-400 font-bold">Total Submissions</div>
+                <div className="text-[10px] uppercase text-slate-400 font-bold">Pending Today</div>
+                <div className="text-base font-black text-amber-400">{assignmentsData?.pendingCount ?? 0}</div>
+              </div>
+              <div className="bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-center">
+                <div className="text-[10px] uppercase text-slate-400 font-bold">Submissions</div>
                 <div className="text-base font-black text-purple-400">{assignmentsData?.totalScoresLogged ?? 0}</div>
               </div>
+              <button
+                type="button"
+                disabled={isSendingReminders}
+                onClick={() => handleRemindPending(null)}
+                className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md cursor-pointer disabled:opacity-50"
+              >
+                <Bell className="w-4 h-4" />
+                <span>{isSendingReminders ? 'Sending...' : 'Notify Pending Parents'}</span>
+              </button>
             </div>
           </div>
 
@@ -1688,15 +1732,28 @@ export default function AdminApp({
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-slate-800/80">
                   <span className="text-slate-400">
-                    Today: <strong className="text-white">{st.todayCompletedSubjects}</strong> subject(s)
+                    Today: <strong className="text-white">{st.todayCompletedSubjects}/{st.expectedSubjects || 3}</strong> subject(s)
                   </span>
-                  {st.todayMax > 0 ? (
-                    <span className="font-bold text-emerald-400">
-                      {st.todayScore} / {st.todayMax} Marks
-                    </span>
-                  ) : (
-                    <span className="text-slate-500 italic">Pending today</span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {st.todayMax > 0 ? (
+                      <span className="font-bold text-emerald-400">
+                        {st.todayScore} / {st.todayMax} Marks
+                      </span>
+                    ) : (
+                      <span className="text-amber-400 font-bold">Pending today</span>
+                    )}
+                    {st.isPendingToday && (
+                      <button
+                        type="button"
+                        disabled={isSendingReminders}
+                        onClick={() => handleRemindPending(st.studentId)}
+                        className="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                      >
+                        <Bell className="w-3 h-3" />
+                        <span>Remind</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {st.todayRecords?.length > 0 && (
@@ -1789,7 +1846,7 @@ export default function AdminApp({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Grade / Class</label>
                   <input
@@ -1800,7 +1857,18 @@ export default function AdminApp({
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-300 block mb-1">Monthly Tuition Fee (₹)</label>
+                  <label className="font-bold text-slate-300 block mb-1">Syllabus Board</label>
+                  <select
+                    value={newStudBoard}
+                    onChange={(e) => setNewStudBoard(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  >
+                    <option value="Matric">TN Matric</option>
+                    <option value="CBSE">CBSE</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-slate-300 block mb-1">Monthly Fee (₹)</label>
                   <input
                     type="number"
                     value={newStudFee}
@@ -1916,6 +1984,17 @@ export default function AdminApp({
                     onChange={(e) => setEditingStudent({ ...editingStudent, grade: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-300 block mb-1">Syllabus Board</label>
+                  <select
+                    value={editingStudent.board || 'Matric'}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, board: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  >
+                    <option value="Matric">TN Matric</option>
+                    <option value="CBSE">CBSE</option>
+                  </select>
                 </div>
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Roll No</label>

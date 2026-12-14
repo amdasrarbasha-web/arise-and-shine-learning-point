@@ -660,7 +660,7 @@ app.get('/api/students/:id', requireAuth, (req, res) => {
   res.json(sanitizeStudent(student));
 });
 
-app.post('/api/students', requireAdmin, (req, res) => {
+app.post('/api/students', requireAdmin, async (req, res) => {
   const db = readDB();
   const newStudent = req.body;
 
@@ -674,6 +674,7 @@ app.post('/api/students', requireAdmin, (req, res) => {
   }
 
   const rawPass = (newStudent.password || cleanId).trim();
+  const studentBoard = newStudent.board === 'CBSE' ? 'CBSE' : 'Matric';
   const studentRecord = {
     id: cleanId,
     passwordHash: hashPassword(rawPass),
@@ -681,12 +682,20 @@ app.post('/api/students', requireAdmin, (req, res) => {
     gender: sanitizeText(newStudent.gender || 'Male', 20),
     photo: newStudent.photo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(newStudent.name)}`,
     grade: sanitizeText(newStudent.grade || 'Class 1', 80),
+    board: studentBoard,
     school: sanitizeText(newStudent.school || 'Melvisharam', 150),
     parentName: sanitizeText(newStudent.parentName || 'Parent / Guardian', 100),
     parentPhone: sanitizeText(newStudent.parentPhone || '', 20),
     studentPhone: sanitizeText(newStudent.studentPhone || '', 20),
     rollNo: sanitizeText(newStudent.rollNo || cleanId, 30),
     joinDate: newStudent.joinDate || new Date().toISOString().split('T')[0],
+    assignmentStats: {
+      totalScore: 0,
+      totalMax: 0,
+      averagePct: 0,
+      completedCount: 0,
+      lastDate: null
+    },
     attendance: newStudent.attendance || {
       totalClasses: 1,
       attendedClasses: 1,
@@ -716,7 +725,24 @@ app.post('/api/students', requireAdmin, (req, res) => {
 
   db.students.push(studentRecord);
   writeDB(db);
-  res.status(201).json({ success: true, student: sanitizeStudent(studentRecord) });
+
+  // Instantly activate today's class & board assignments and notify parent/student if subscribed
+  const todayAssignment = getDailyAssignmentForStudent(studentRecord, getTodayIST());
+  await sendPushNotification({
+    targetRole: 'student',
+    targetUserId: studentRecord.id,
+    title: `Welcome ${studentRecord.name}! Daily Goals Active 📚`,
+    body: `Your ${todayAssignment.board} Class ${todayAssignment.classNum} daily 15-mark MCQ assignments (${todayAssignment.subjects.length} subjects) are now active!`,
+    url: '/',
+    tag: `welcome-asgn-${studentRecord.id}`
+  });
+
+  res.status(201).json({
+    success: true,
+    student: sanitizeStudent(studentRecord),
+    assignmentActivated: true,
+    dailySubjectsCount: todayAssignment.subjects.length
+  });
 });
 
 app.put('/api/students/:id', requireAdmin, (req, res) => {
@@ -737,6 +763,7 @@ app.put('/api/students/:id', requireAdmin, (req, res) => {
   }
   if (req.body.name !== undefined) updated.name = sanitizeText(req.body.name, 100);
   if (req.body.grade !== undefined) updated.grade = sanitizeText(req.body.grade, 80);
+  if (req.body.board !== undefined) updated.board = req.body.board === 'CBSE' ? 'CBSE' : 'Matric';
   if (req.body.school !== undefined) updated.school = sanitizeText(req.body.school, 150);
   if (req.body.parentName !== undefined) updated.parentName = sanitizeText(req.body.parentName, 100);
   if (req.body.parentPhone !== undefined) updated.parentPhone = sanitizeText(req.body.parentPhone, 20);
@@ -1302,12 +1329,60 @@ app.post('/api/assignments/submit', requireAuth, (req, res) => {
   });
 });
 
+async function sendPendingAssignmentReminders(db, today, onlyStudentId = null) {
+  const allScores = db.assignmentScores || [];
+  let remindedCount = 0;
+  const targets = (db.students || []).filter((st) =>
+    !onlyStudentId || st.id.toUpperCase() === onlyStudentId.toUpperCase()
+  );
+
+  for (const st of targets) {
+    const asgn = getDailyAssignmentForStudent(st, today);
+    const expected = asgn.subjects.length;
+    const myToday = allScores.filter(
+      (a) => a.studentId.toUpperCase() === st.id.toUpperCase() && a.date === today
+    );
+    if (myToday.length < expected) {
+      remindedCount++;
+      await sendPushNotification({
+        targetRole: 'student',
+        targetUserId: st.id,
+        title: `Pending Daily Assignment (${st.name}) 📚`,
+        body: `Dear Parent, ${st.name} has completed ${myToday.length}/${expected} subjects today (${asgn.board} Class ${asgn.classNum}). Please ask your child to complete today's 15-mark MCQ assignment before midnight!`,
+        url: '/',
+        tag: `asgn-remind-${today}-${st.id}`
+      });
+    }
+  }
+  return remindedCount;
+}
+
+// Auto-check every 30 mins to send daily evening push reminders (6 PM - 9 PM IST) for incomplete assignments
+setInterval(async () => {
+  try {
+    const istHour = Number(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', hour12: false }));
+    if (istHour >= 18 && istHour <= 21) {
+      const db = readDB();
+      const today = getTodayIST();
+      if (db.lastAssignmentReminderDate !== today) {
+        const count = await sendPendingAssignmentReminders(db, today);
+        db.lastAssignmentReminderDate = today;
+        logAudit(db, 'SYSTEM_AUTO', 'DAILY_ASSIGNMENT_REMINDER', `Sent automatic pending assignment reminders for ${count} students (${today})`);
+        writeDB(db);
+      }
+    }
+  } catch (err) {
+    console.error('Auto assignment reminder error:', err.message);
+  }
+}, 30 * 60 * 1000);
+
 app.get('/api/admin/assignments', requireAdmin, (req, res) => {
   const db = readDB();
   const today = getTodayIST();
   const allScores = db.assignmentScores || [];
 
   const studentSummaries = (db.students || []).map((st) => {
+    const expected = getDailyAssignmentForStudent(st, today).subjects.length;
     const myToday = allScores.filter((a) => a.studentId.toUpperCase() === st.id.toUpperCase() && a.date === today);
     const myAll = allScores.filter((a) => a.studentId.toUpperCase() === st.id.toUpperCase());
     const todayScore = myToday.reduce((sum, a) => sum + a.score, 0);
@@ -1320,7 +1395,9 @@ app.get('/api/admin/assignments', requireAdmin, (req, res) => {
       photo: st.photo,
       grade: st.grade,
       board: st.board || 'Matric',
+      expectedSubjects: expected,
       todayCompletedSubjects: myToday.length,
+      isPendingToday: myToday.length < expected,
       todayScore,
       todayMax,
       overallPct: avgPct,
@@ -1332,9 +1409,27 @@ app.get('/api/admin/assignments', requireAdmin, (req, res) => {
   res.json({
     date: today,
     totalScoresLogged: allScores.length,
+    pendingCount: studentSummaries.filter((s) => s.isPendingToday).length,
     studentSummaries,
     recentAttempts: allScores.slice(0, 60)
   });
+});
+
+app.post('/api/admin/assignments/remind-pending', requireAdmin, async (req, res) => {
+  const db = readDB();
+  const today = getTodayIST();
+  const targetStudentId = req.body?.studentId || null;
+  const remindedCount = await sendPendingAssignmentReminders(db, today, targetStudentId);
+  logAudit(
+    db,
+    req.user.id,
+    'REMIND_PENDING_ASSIGNMENTS',
+    targetStudentId
+      ? `Sent assignment reminder notification to ${targetStudentId}`
+      : `Sent assignment reminder notifications to ${remindedCount} pending students`
+  );
+  writeDB(db);
+  res.json({ success: true, remindedCount, date: today });
 });
 
 // ----------------- CLOUD BACKUP, RESTORE & ANTI-WIPE AUDIT LOG -----------------

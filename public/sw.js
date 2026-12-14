@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v15 - Daily 24h MCQ Assignments
-const CACHE_NAME = 'arise-shine-v15-assignments';
+// Arise and Shine Learning Point Service Worker v16 - Instant Enrollment Assignments & Pending Reminders
+const CACHE_NAME = 'arise-shine-v16-remind';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',
