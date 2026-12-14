@@ -77,71 +77,53 @@ function PhotoModal({ isOpen, onClose, photoUrl, title }) {
   );
 }
 
-// Apple Fitness Concentric Triple Activity Rings SVG Component
-function AppleActivityRings({ attendance = 94.4, discipline = 95, homework = 96, size = 140 }) {
+// Apple Fitness Concentric 4-Ring Activity SVG Component
+function AppleActivityRings({ attendance = 94.4, discipline = 95, homework = 96, assignment = 0, size = 140 }) {
   // Ring 1 (Outer - Neon Green): Attendance Rate
-  const r1 = 56;
+  const r1 = 58;
   const c1 = 2 * Math.PI * r1;
   const off1 = c1 - (Math.min(attendance, 100) / 100) * c1;
 
-  // Ring 2 (Middle - Electric Cyan): Punctuality & Discipline
-  const r2 = 42;
+  // Ring 2 (Electric Blue): Punctuality & Discipline
+  const r2 = 46;
   const c2 = 2 * Math.PI * r2;
   const off2 = c2 - (Math.min(discipline, 100) / 100) * c2;
 
-  // Ring 3 (Inner - Vibrant Orange): Homework Completion
-  const r3 = 28;
+  // Ring 3 (Vibrant Orange): Homework Completion
+  const r3 = 34;
   const c3 = 2 * Math.PI * r3;
   const off3 = c3 - (Math.min(homework, 100) / 100) * c3;
+
+  // Ring 4 (Inner - Vibrant Purple): Daily Assignment Marks
+  const r4 = 22;
+  const c4 = 2 * Math.PI * r4;
+  const off4 = c4 - (Math.min(assignment, 100) / 100) * c4;
 
   return (
     <div className="relative inline-flex items-center justify-center group">
       <svg width={size} height={size} viewBox="0 0 140 140" className="transform -rotate-90 drop-shadow-[0_0_15px_rgba(48,209,88,0.25)]">
-        {/* Ring 1 Track & Progress (Neon Green) */}
-        <circle cx="70" cy="70" r={r1} stroke="rgba(48, 209, 88, 0.15)" strokeWidth="10" fill="transparent" />
-        <circle 
-          cx="70" cy="70" r={r1} 
-          stroke="#30D158" 
-          strokeWidth="10" 
-          strokeDasharray={c1} 
-          strokeDashoffset={off1} 
-          strokeLinecap="round" 
-          fill="transparent" 
-          className="transition-all duration-1000 ease-out"
-        />
+        {/* Ring 1 (Neon Green) */}
+        <circle cx="70" cy="70" r={r1} stroke="rgba(48, 209, 88, 0.15)" strokeWidth="8" fill="transparent" />
+        <circle cx="70" cy="70" r={r1} stroke="#30D158" strokeWidth="8" strokeDasharray={c1} strokeDashoffset={off1} strokeLinecap="round" fill="transparent" className="transition-all duration-1000 ease-out" />
 
-        {/* Ring 2 Track & Progress (Electric Cyan) */}
-        <circle cx="70" cy="70" r={r2} stroke="rgba(10, 132, 255, 0.15)" strokeWidth="9" fill="transparent" />
-        <circle 
-          cx="70" cy="70" r={r2} 
-          stroke="#0A84FF" 
-          strokeWidth="9" 
-          strokeDasharray={c2} 
-          strokeDashoffset={off2} 
-          strokeLinecap="round" 
-          fill="transparent" 
-          className="transition-all duration-1000 ease-out"
-        />
+        {/* Ring 2 (Electric Blue) */}
+        <circle cx="70" cy="70" r={r2} stroke="rgba(10, 132, 255, 0.15)" strokeWidth="8" fill="transparent" />
+        <circle cx="70" cy="70" r={r2} stroke="#0A84FF" strokeWidth="8" strokeDasharray={c2} strokeDashoffset={off2} strokeLinecap="round" fill="transparent" className="transition-all duration-1000 ease-out" />
 
-        {/* Ring 3 Track & Progress (Vibrant Orange) */}
-        <circle cx="70" cy="70" r={r3} stroke="rgba(255, 159, 10, 0.15)" strokeWidth="8" fill="transparent" />
-        <circle 
-          cx="70" cy="70" r={r3} 
-          stroke="#FF9F0A" 
-          strokeWidth="8" 
-          strokeDasharray={c3} 
-          strokeDashoffset={off3} 
-          strokeLinecap="round" 
-          fill="transparent" 
-          className="transition-all duration-1000 ease-out"
-        />
+        {/* Ring 3 (Vibrant Orange) */}
+        <circle cx="70" cy="70" r={r3} stroke="rgba(255, 159, 10, 0.15)" strokeWidth="7" fill="transparent" />
+        <circle cx="70" cy="70" r={r3} stroke="#FF9F0A" strokeWidth="7" strokeDasharray={c3} strokeDashoffset={off3} strokeLinecap="round" fill="transparent" className="transition-all duration-1000 ease-out" />
+
+        {/* Ring 4 (Vibrant Purple - Daily Assignment Marks) */}
+        <circle cx="70" cy="70" r={r4} stroke="rgba(191, 90, 242, 0.18)" strokeWidth="7" fill="transparent" />
+        <circle cx="70" cy="70" r={r4} stroke="#BF5AF2" strokeWidth="7" strokeDasharray={c4} strokeDashoffset={off4} strokeLinecap="round" fill="transparent" className="transition-all duration-1000 ease-out" />
       </svg>
       <div className="absolute flex flex-col items-center justify-center text-center pointer-events-none">
-        <span className="text-xl font-black text-white font-heading tracking-tight">
+        <span className="text-sm sm:text-base font-black text-white font-heading leading-none">
           {attendance}%
         </span>
-        <span className="text-[9px] uppercase tracking-widest font-extrabold text-neutral-400">
-          Activity
+        <span className="text-[8px] uppercase tracking-widest font-extrabold text-neutral-400 mt-0.5">
+          Rings
         </span>
       </div>
     </div>
@@ -188,6 +170,13 @@ export default function StudentApp({
   const [hwSuccessMsg, setHwSuccessMsg] = useState('');
   const [isSubmittingHw, setIsSubmittingHw] = useState(false);
   const lastAnnIdRef = useRef(null);
+
+  // Daily 24h MCQ Assignments state
+  const [dailyAssignment, setDailyAssignment] = useState(null);
+  const [selectedAsgnSubject, setSelectedAsgnSubject] = useState('');
+  const [asgnAnswers, setAsgnAnswers] = useState({});
+  const [asgnCorrectMap, setAsgnCorrectMap] = useState({});
+  const [isSubmittingAsgn, setIsSubmittingAsgn] = useState(false);
 
   // Feedback form
   const [feedbackSubject, setFeedbackSubject] = useState('Leave Request');
@@ -252,17 +241,23 @@ export default function StudentApp({
     if (!studentId) return;
     setIsLoadingData(true);
     try {
-      const [studRes, annRes, hwRes, fbRes] = await Promise.all([
+      const [studRes, annRes, hwRes, fbRes, asgnRes] = await Promise.all([
         apiFetch(`/api/students/${studentId}`),
         apiFetch('/api/announcements'),
         apiFetch(`/api/homeworks?studentId=${studentId}`),
         apiFetch(`/api/feedbacks?studentId=${studentId}`),
+        apiFetch('/api/assignments/today')
       ]);
 
       if (studRes.ok) {
         const studData = await studRes.json();
         setCurrentStudent(studData);
         if (onStudentUpdate) onStudentUpdate(studData);
+      }
+      if (asgnRes.ok) {
+        const asgnData = await asgnRes.json();
+        setDailyAssignment(asgnData);
+        setSelectedAsgnSubject((prev) => prev || asgnData.subjects?.[0]?.subject || '');
       }
       if (annRes.ok) {
         const anns = await annRes.json();
@@ -643,13 +638,13 @@ export default function StudentApp({
               )}
             </button>
             <button
-              onClick={() => setActiveTab('idcard')}
+              onClick={() => setActiveTab('assignments')}
               className={`px-4 py-2 rounded-full transition cursor-pointer flex items-center gap-1.5 ${
-                activeTab === 'idcard' ? 'apple-segmented-item-active' : 'text-neutral-400 hover:text-white'
+                activeTab === 'assignments' ? 'apple-segmented-item-active' : 'text-neutral-400 hover:text-white'
               }`}
             >
-              <IdCard className="w-3.5 h-3.5 text-amber-400" />
-              <span>Virtual ID</span>
+              <Award className="w-3.5 h-3.5 text-purple-400" />
+              <span>Assignments</span>
             </button>
             <button
               onClick={() => setActiveTab('helpdesk')}
@@ -792,13 +787,14 @@ export default function StudentApp({
               </div>
             </div>
 
-            {/* Right: Apple Concentric Activity Rings & Quick KPI (Mobile-Safe Stack) */}
+            {/* Right: Apple Concentric 4-Ring Activity & Quick KPI (Mobile-Safe Stack) */}
             <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 shrink-0 bg-white/5 p-4 rounded-2xl border border-white/10 w-full md:w-auto">
               <AppleActivityRings 
                 attendance={attPct} 
                 discipline={s.behaviour?.score || 95} 
                 homework={96} 
-                size={110} 
+                assignment={s.assignmentStats?.averagePct || 0}
+                size={120} 
               />
               <div className="space-y-2 text-xs">
                 <div className="flex items-center gap-2">
@@ -818,6 +814,13 @@ export default function StudentApp({
                     {isFeePaid ? 'Paid on Time' : 'Due'}
                   </strong>
                 </div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#BF5AF2]"></span>
+                  <span className="text-neutral-400">Assignment Marks:</span>
+                  <strong className="text-purple-300">
+                    {s.assignmentStats?.averagePct || 0}%
+                  </strong>
+                </div>
               </div>
             </div>
 
@@ -827,14 +830,14 @@ export default function StudentApp({
           <div className="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs text-neutral-400">
               <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>Campus Batch: <strong className="text-white">5:00 PM – 9:30 PM (Evening Batch)</strong></span>
+              <span>Syllabus: <strong className="text-white">{s.board === 'CBSE' ? 'CBSE / NCERT' : 'Tamil Nadu Matric'}</strong></span>
             </div>
             <button
-              onClick={() => setActiveTab('idcard')}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-neutral-950 font-black text-xs transition active:scale-95 shadow-md flex items-center gap-2 cursor-pointer"
+              onClick={() => setActiveTab('assignments')}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-500 via-indigo-500 to-purple-600 text-white font-black text-xs transition active:scale-95 shadow-md flex items-center gap-2 cursor-pointer"
             >
-              <QrCode className="w-3.5 h-3.5" />
-              <span>View Virtual Student ID Card</span>
+              <Award className="w-3.5 h-3.5" />
+              <span>Today&apos;s Daily Assignment (15 Marks/Subject)</span>
             </button>
           </div>
         </div>
@@ -1289,83 +1292,240 @@ export default function StudentApp({
         {/* ============================================================
             TAB: VIRTUAL ID CARD (DEDICATED 3D TITANIUM PASS)
         ============================================================ */}
-        {activeTab === 'idcard' && (
-          <div className="apple-glass-card p-6 sm:p-8 border border-white/10 flex flex-col items-center space-y-6">
-            <div className="text-center">
-              <h2 className="text-xl font-extrabold text-white tracking-tight font-heading">
-                Official Virtual Student ID Card
-              </h2>
-              <p className="text-xs text-neutral-400 mt-1">
-                Tap the card below to flip between front identity and back emergency details.
-              </p>
-            </div>
-
-            <div className="max-w-sm w-full perspective-1000">
-              <div 
-                className={`w-full h-[245px] transition-transform duration-700 transform-style-3d origin-center cursor-pointer relative ${
-                  isCardFlipped ? 'rotate-y-180' : ''
-                }`}
-                onClick={() => setIsCardFlipped(!isCardFlipped)}
-              >
-                <div className="w-full h-full apple-wallet-pass rounded-3xl p-5 sm:p-6 border border-white/20 shadow-2xl backface-hidden absolute inset-0 overflow-hidden animate-titanium-sheen flex flex-col justify-between">
-                  <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                    <div className="flex items-center space-x-2">
-                      <img src="/logo.png" alt="Logo" className="w-7 h-7 object-contain" />
-                      <div>
-                        <strong className="block text-xs font-black text-white tracking-wider font-heading">
-                          ARISE & SHINE
-                        </strong>
-                        <span className="text-[9px] uppercase tracking-widest text-amber-400 font-mono">
-                          Learning Point
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-[10px] font-mono text-neutral-400">VIRTUAL ID</span>
+        {activeTab === 'assignments' && (
+          <div className="space-y-6">
+            <div className="apple-glass-card p-6 sm:p-7 border border-white/10">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-400/30">
+                      {dailyAssignment?.board || s.board || 'Matric'} • Class {dailyAssignment?.classNum || '—'}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1">
+                      <Clock className="w-3 h-3" /> Rotates Every 24h ({dailyAssignment?.date || 'Today'})
+                    </span>
                   </div>
-
-                  <div className="mt-5 flex items-center gap-4">
-                    <img 
-                      src={s.photo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(s.name)}`} 
-                      alt={s.name}
-                      className="w-16 h-16 rounded-2xl object-cover border border-white/20 shrink-0" 
-                    />
-                    <div className="min-w-0">
-                      <h3 className="text-lg font-black text-white tracking-tight truncate font-heading">
-                        {s.name}
-                      </h3>
-                      <p className="text-xs text-amber-400 font-mono font-bold">{s.id}</p>
-                      <p className="text-[11px] text-neutral-400 mt-1">{s.grade} • {s.school}</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-neutral-400 font-mono">
-                    <span>PARENT: {s.parentName}</span>
-                    <span className="text-amber-400 font-bold">TAP TO FLIP ↻</span>
-                  </div>
+                  <h2 className="text-xl font-extrabold text-white tracking-tight font-heading">
+                    Daily Subject MCQ Goals (15 Marks Each)
+                  </h2>
+                  <p className="text-xs text-neutral-400 mt-0.5">
+                    {dailyAssignment?.syllabus || 'Aligned to your Board & Class syllabus'}
+                  </p>
                 </div>
-
-                <div className="w-full apple-wallet-pass rounded-3xl p-6 border border-white/20 shadow-2xl backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between">
-                  <div>
-                    <div className="text-xs font-black text-white uppercase tracking-wider mb-2">
-                      Official Tuition Identification
-                    </div>
-                    <p className="text-[11px] text-neutral-300 leading-relaxed">
-                      This credential confirms active academic enrollment at Arise & Shine Learning Point, Melvisharam.
-                    </p>
-                    <div className="mt-4 space-y-1 text-[11px] text-neutral-400">
-                      <div>Parent Contact: <strong className="text-white">{s.parentPhone || 'N/A'}</strong></div>
-                      <div>Center Helpline: <strong className="text-white">6379840006 / 9842385666</strong></div>
-                      <div>Location: Melvisharam Campus</div>
-                    </div>
-                  </div>
-
-                  <div className="text-center pt-3 border-t border-white/10">
-                    <span className="text-[10px] text-amber-400 font-bold font-mono">
-                      TAP CARD TO FLIP FRONT ↻
+                <div className="bg-black/40 border border-white/10 rounded-2xl px-4 py-2.5 text-right shrink-0">
+                  <div className="text-[10px] uppercase tracking-wider text-neutral-400 font-bold">Overall Assignment Score</div>
+                  <div className="text-xl font-black text-purple-400 font-heading">
+                    {s.assignmentStats?.averagePct ?? 0}%
+                    <span className="text-xs text-neutral-400 font-normal ml-1.5">
+                      ({s.assignmentStats?.totalScore ?? 0}/{s.assignmentStats?.totalMax ?? 0})
                     </span>
                   </div>
                 </div>
               </div>
+
+              {!dailyAssignment || !dailyAssignment.subjects?.length ? (
+                <div className="py-12 text-center text-neutral-400 text-sm">
+                  Loading today&apos;s personalized MCQ assignments...
+                </div>
+              ) : (() => {
+                const activeSubj = dailyAssignment.subjects[selectedAsgnSubject] || dailyAssignment.subjects[0];
+                const answersForSubj = asgnAnswers[activeSubj.subject] || {};
+                const answeredCount = Object.keys(answersForSubj).length;
+                const totalQ = activeSubj.questions.length;
+                const correctIndices = asgnCorrectMap[activeSubj.subject] || activeSubj.questions.map((q) => q.answerIndex);
+
+                return (
+                  <div className="mt-5 space-y-6">
+                    {/* Subject Selector Pills */}
+                    <div className="flex flex-wrap gap-2">
+                      {dailyAssignment.subjects.map((subj, idx) => {
+                        const isActive = idx === selectedAsgnSubject;
+                        return (
+                          <button
+                            key={subj.subject}
+                            onClick={() => setSelectedAsgnSubject(idx)}
+                            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer border ${
+                              isActive
+                                ? 'bg-purple-600 text-white border-purple-400 shadow-lg shadow-purple-500/20'
+                                : 'bg-white/5 text-neutral-300 border-white/10 hover:bg-white/10'
+                            }`}
+                          >
+                            <span>{subj.subject}</span>
+                            {subj.submitted ? (
+                              <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/25 text-emerald-300 text-[10px] font-black">
+                                {subj.score}/{subj.maxMarks}
+                              </span>
+                            ) : (
+                              <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-neutral-300 text-[10px]">
+                                {subj.maxMarks}M
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Subject Score Banner if already submitted */}
+                    {activeSubj.submitted && (
+                      <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div className="flex items-center gap-3">
+                          <CheckCircle className="w-6 h-6 text-emerald-400 shrink-0" />
+                          <div>
+                            <div className="text-sm font-extrabold text-white">
+                              {activeSubj.subject} Completed!
+                            </div>
+                            <div className="text-xs text-emerald-200">
+                              You scored <strong className="text-white">{activeSubj.score} / {activeSubj.maxMarks}</strong> ({activeSubj.percentage}%) — recorded on your Activity Ring.
+                            </div>
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-mono text-emerald-300 font-bold">
+                          Next refresh in 24h cycle
+                        </span>
+                      </div>
+                    )}
+
+                    {/* 15 MCQ Cards */}
+                    <div className="space-y-4">
+                      {activeSubj.questions.map((q, qIdx) => {
+                        const chosen = answersForSubj[qIdx];
+                        const correctIdx = typeof (correctIndices?.[q.id] ?? correctIndices?.[qIdx]) === 'number' ? (correctIndices?.[q.id] ?? correctIndices?.[qIdx]) : undefined;
+
+                        return (
+                          <div
+                            key={q.id || qIdx}
+                            className="p-4 sm:p-5 rounded-2xl bg-black/30 border border-white/10 space-y-3"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="text-xs sm:text-sm font-bold text-white leading-relaxed">
+                                <span className="text-purple-400 font-mono mr-2">Q{qIdx + 1}.</span>
+                                {q.question}
+                              </div>
+                              <span className="text-[10px] font-mono text-neutral-400 shrink-0">1 Mark</span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              {q.options.map((opt, optIdx) => {
+                                const isSelected = chosen === optIdx;
+                                const isCorrectOption = activeSubj.submitted && correctIdx === optIdx;
+                                const isWrongChosen = activeSubj.submitted && isSelected && correctIdx !== undefined && correctIdx !== optIdx;
+
+                                let btnClass = 'bg-white/5 border-white/10 text-neutral-200 hover:bg-white/10';
+                                if (activeSubj.submitted) {
+                                  if (isCorrectOption) {
+                                    btnClass = 'bg-emerald-500/25 border-emerald-400 text-emerald-200 font-bold';
+                                  } else if (isWrongChosen) {
+                                    btnClass = 'bg-rose-500/25 border-rose-400 text-rose-200';
+                                  } else {
+                                    btnClass = 'bg-white/5 border-white/5 text-neutral-500';
+                                  }
+                                } else if (isSelected) {
+                                  btnClass = 'bg-purple-600/35 border-purple-400 text-white font-bold shadow-sm';
+                                }
+
+                                return (
+                                  <button
+                                    key={optIdx}
+                                    type="button"
+                                    disabled={activeSubj.submitted}
+                                    onClick={() => {
+                                      setAsgnAnswers((prev) => ({
+                                        ...prev,
+                                        [activeSubj.subject]: {
+                                          ...(prev[activeSubj.subject] || {}),
+                                          [qIdx]: optIdx
+                                        }
+                                      }));
+                                    }}
+                                    className={`text-left px-3.5 py-2.5 rounded-xl border text-xs transition flex items-center gap-2.5 ${
+                                      activeSubj.submitted ? 'cursor-default' : 'cursor-pointer'
+                                    } ${btnClass}`}
+                                  >
+                                    <span className="w-5 h-5 rounded-full bg-black/40 border border-white/15 flex items-center justify-center text-[10px] font-mono shrink-0">
+                                      {String.fromCharCode(65 + optIdx)}
+                                    </span>
+                                    <span className="leading-snug">{opt}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Submit Button */}
+                    {!activeSubj.submitted && (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/10">
+                        <span className="text-xs text-neutral-400">
+                          Answered <strong className="text-white">{answeredCount}</strong> of {totalQ} questions
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isSubmittingAsgn || answeredCount < totalQ}
+                          onClick={async () => {
+                            if (answeredCount < totalQ) return;
+                            setIsSubmittingAsgn(true);
+                            try {
+                              const orderedAnswers = activeSubj.questions.map((_, i) => answersForSubj[i]);
+                              const res = await apiFetch('/api/assignments/submit', {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                  subject: activeSubj.subject,
+                                  answers: orderedAnswers
+                                })
+                              });
+                              const data = await res.json();
+                              if (res.ok && data.success) {
+                                setAsgnCorrectMap((prev) => ({
+                                  ...prev,
+                                  [activeSubj.subject]: data.correctIndices
+                                }));
+                                setDailyAssignment((prev) => {
+                                  if (!prev) return prev;
+                                  return {
+                                    ...prev,
+                                    assignmentStats: data.assignmentStats,
+                                    subjects: prev.subjects.map((sub) =>
+                                      sub.subject === activeSubj.subject
+                                        ? {
+                                            ...sub,
+                                            submitted: true,
+                                            score: data.record.score,
+                                            percentage: data.record.percentage
+                                          }
+                                        : sub
+                                    )
+                                  };
+                                });
+                                if (data.student && onStudentUpdate) {
+                                  onStudentUpdate(data.student);
+                                }
+                                if (triggerCelebration) triggerCelebration();
+                              } else {
+                                alert(data.error || 'Could not submit assignment.');
+                              }
+                            } catch (err) {
+                              console.error('Submit assignment error:', err);
+                              alert('Network error submitting assignment.');
+                            } finally {
+                              setIsSubmittingAsgn(false);
+                            }
+                          }}
+                          className={`px-6 py-3 rounded-xl text-xs font-black tracking-wide transition flex items-center justify-center gap-2 ${
+                            answeredCount < totalQ || isSubmittingAsgn
+                              ? 'bg-white/10 text-neutral-500 cursor-not-allowed'
+                              : 'bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white shadow-lg shadow-purple-500/25 cursor-pointer'
+                          }`}
+                        >
+                          <Award className="w-4 h-4" />
+                          <span>{isSubmittingAsgn ? 'Grading...' : `Submit ${activeSubj.subject} (${answeredCount}/${totalQ})`}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}
@@ -1600,13 +1760,13 @@ export default function StudentApp({
           </button>
 
           <button
-            onClick={() => setActiveTab('idcard')}
+            onClick={() => setActiveTab('assignments')}
             className={`p-2 rounded-full flex flex-col items-center transition cursor-pointer ${
-              activeTab === 'idcard' ? 'text-amber-400 font-bold' : 'text-neutral-400'
+              activeTab === 'assignments' ? 'text-purple-400 font-bold' : 'text-neutral-400'
             }`}
           >
-            <IdCard className="w-5 h-5" />
-            <span className="text-[9px] mt-0.5">ID Card</span>
+            <Award className="w-5 h-5" />
+            <span className="text-[9px] mt-0.5">Goals</span>
           </button>
 
           <button

@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v14 - ID Card CSS Position Fix
-const CACHE_NAME = 'arise-shine-v14-idcard';
+// Arise and Shine Learning Point Service Worker v15 - Daily 24h MCQ Assignments
+const CACHE_NAME = 'arise-shine-v15-assignments';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',

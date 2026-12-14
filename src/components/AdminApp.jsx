@@ -58,6 +58,7 @@ export default function AdminApp({
   const [studentsList, setStudentsList] = useState([]);
   const [announcementsList, setAnnouncementsList] = useState([]);
   const [homeworksList, setHomeworksList] = useState([]);
+  const [assignmentsData, setAssignmentsData] = useState(null);
   const [feedbacksList, setFeedbacksList] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -149,17 +150,19 @@ export default function AdminApp({
   const fetchAllData = async () => {
     setIsLoading(true);
     try {
-      const [stRes, annRes, hwRes, fbRes] = await Promise.all([
+      const [stRes, annRes, hwRes, fbRes, asgnRes] = await Promise.all([
         apiFetch('/api/students'),
         apiFetch('/api/announcements'),
         apiFetch('/api/homeworks'),
         apiFetch('/api/feedbacks'),
+        apiFetch('/api/admin/assignments'),
       ]);
 
       if (stRes.ok) setStudentsList(await stRes.json());
       if (annRes.ok) setAnnouncementsList(await annRes.json());
       if (hwRes.ok) setHomeworksList(await hwRes.json());
       if (fbRes.ok) setFeedbacksList(await fbRes.json());
+      if (asgnRes.ok) setAssignmentsData(await asgnRes.json());
     } catch (err) {
       console.error('Failed to load admin data:', err);
     } finally {
@@ -943,6 +946,16 @@ export default function AdminApp({
           <Bell className="w-4 h-4" />
           <span>Announcements Hub</span>
         </button>
+
+        <button
+          onClick={() => setActiveTab('assignments')}
+          className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+            activeTab === 'assignments' ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md border border-purple-400/30' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+          }`}
+        >
+          <Award className="w-4 h-4" />
+          <span>Assignments</span>
+        </button>
       </div>
 
       {/* ============================================================ */}
@@ -1607,6 +1620,123 @@ export default function AdminApp({
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* 7. DAILY MCQ ASSIGNMENTS SCORES & PERFORMANCE                */}
+      {/* ============================================================ */}
+      {activeTab === 'assignments' && (
+        <div className="bg-[#0e162b]/85 backdrop-blur-xl rounded-3xl p-5 sm:p-7 border border-slate-800 shadow-[0_10px_35px_rgba(0,0,0,0.5)] space-y-6 text-white">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+            <div>
+              <h3 className="text-base sm:text-lg font-black text-white font-heading flex items-center gap-2">
+                <Award className="w-5 h-5 text-purple-400" />
+                <span>Daily MCQ Assignment Performance</span>
+              </h3>
+              <p className="text-xs text-slate-400">
+                Live scores across CBSE & Tamil Nadu Matric syllabi (15 Marks / Subject, 24h auto-rotation • {assignmentsData?.date || 'Today'}).
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 py-2 text-center">
+                <div className="text-[10px] uppercase text-slate-400 font-bold">Total Submissions</div>
+                <div className="text-base font-black text-purple-400">{assignmentsData?.totalScoresLogged ?? 0}</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Student Performance List */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {(assignmentsData?.studentSummaries || []).map((st) => (
+              <div key={st.studentId} className="p-4 bg-slate-900/80 rounded-2xl border border-slate-800 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={st.photo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(st.name)}`}
+                      alt={st.name}
+                      className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-white truncate">{st.name}</div>
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-mono">
+                        <span className="text-amber-400 font-bold">{st.studentId}</span>
+                        <span>•</span>
+                        <span>{st.grade}</span>
+                        <span className={`px-1.5 py-0.2 rounded font-bold ${
+                          st.board === 'CBSE' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-emerald-500/20 text-emerald-300'
+                        }`}>
+                          {st.board}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="text-right shrink-0">
+                    <div className="text-sm font-black text-purple-400">{st.overallPct}%</div>
+                    <div className="text-[10px] text-slate-400">{st.totalAttempts} attempts</div>
+                  </div>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-purple-500 to-indigo-400 rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(100, Math.max(0, st.overallPct || 0))}%` }}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-slate-800/80">
+                  <span className="text-slate-400">
+                    Today: <strong className="text-white">{st.todayCompletedSubjects}</strong> subject(s)
+                  </span>
+                  {st.todayMax > 0 ? (
+                    <span className="font-bold text-emerald-400">
+                      {st.todayScore} / {st.todayMax} Marks
+                    </span>
+                  ) : (
+                    <span className="text-slate-500 italic">Pending today</span>
+                  )}
+                </div>
+
+                {st.todayRecords?.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {st.todayRecords.map((rec) => (
+                      <span key={rec.id} className="px-2 py-0.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-[10px] text-purple-200 font-bold">
+                        {rec.subject}: {rec.score}/{rec.maxMarks}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Recent Submissions Feed */}
+          {assignmentsData?.recentAttempts?.length > 0 && (
+            <div className="pt-3 border-t border-slate-800 space-y-2.5">
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                Recent Submissions
+              </h4>
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                {assignmentsData.recentAttempts.map((att) => (
+                  <div key={att.id} className="p-3 bg-slate-900/60 rounded-xl border border-slate-800 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <span className="font-bold text-white">{att.studentName}</span>
+                      <span className="text-amber-400 font-mono text-[10px] ml-1.5">({att.studentId})</span>
+                      <span className="text-slate-400 ml-2">• {att.subject} ({att.board})</span>
+                    </div>
+                    <div className="shrink-0 flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-black text-[11px]">
+                        {att.score}/{att.maxMarks} ({att.percentage}%)
+                      </span>
+                      <span className="text-[10px] text-slate-500 font-mono">{att.date}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const webpush = require('web-push');
+const { getTodayIST, getDailyAssignmentForStudent } = require('./data/questionBank');
 
 const app = express();
 app.set('env', 'production');
@@ -1187,6 +1188,153 @@ app.delete('/api/feedbacks/:id', requireAdmin, (req, res) => {
   logAudit(db, req.user.id, 'DELETE_FEEDBACK', `Removed feedback ${req.params.id}`);
   writeDB(db);
   res.json({ success: true, message: 'Message deleted successfully by admin' });
+});
+
+// ----------------- DAILY 24H MCQ ASSIGNMENTS -----------------
+app.get('/api/assignments/today', requireAuth, (req, res) => {
+  const db = readDB();
+  const targetId = req.user.role === 'student' ? req.user.id : (req.query.studentId || 'ASL-101');
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === targetId.toUpperCase());
+  if (!student) return res.status(404).json({ error: 'Student not found' });
+
+  const today = getTodayIST();
+  const assignment = getDailyAssignmentForStudent(student, today);
+  const attempts = (db.assignmentScores || []).filter(
+    (a) => a.studentId.toUpperCase() === student.id.toUpperCase() && a.date === today
+  );
+
+  // Strip answerIndex for unattempted subjects
+  const safeSubjects = assignment.subjects.map((subj) => {
+    const existing = attempts.find((a) => a.subject === subj.subject);
+    return {
+      subject: subj.subject,
+      maxMarks: subj.maxMarks,
+      submitted: Boolean(existing),
+      score: existing ? existing.score : null,
+      percentage: existing ? existing.percentage : null,
+      questions: subj.questions.map((q) => ({
+        id: q.id,
+        question: q.question,
+        options: q.options,
+        ...(existing ? { answerIndex: q.answerIndex } : {})
+      }))
+    };
+  });
+
+  res.json({
+    date: today,
+    board: assignment.board,
+    classNum: assignment.classNum,
+    syllabus: assignment.syllabus,
+    assignmentStats: student.assignmentStats || { totalScore: 0, totalMax: 0, averagePct: 0, completedCount: 0 },
+    subjects: safeSubjects
+  });
+});
+
+app.post('/api/assignments/submit', requireAuth, (req, res) => {
+  if (req.user.role !== 'student') {
+    return res.status(403).json({ error: 'Only students can submit daily assignments.' });
+  }
+  const { subject, answers } = req.body;
+  if (!subject || !answers || typeof answers !== 'object') {
+    return res.status(400).json({ error: 'Subject and answers are required.' });
+  }
+
+  const db = readDB();
+  const student = (db.students || []).find((s) => s.id.toUpperCase() === req.user.id.toUpperCase());
+  if (!student) return res.status(404).json({ error: 'Student not found' });
+
+  const today = getTodayIST();
+  const assignment = getDailyAssignmentForStudent(student, today);
+  const subjObj = assignment.subjects.find((s) => s.subject === subject);
+  if (!subjObj) return res.status(404).json({ error: 'Subject not found in today’s assignment.' });
+
+  let score = 0;
+  const correctIndices = {};
+  subjObj.questions.forEach((q, idx) => {
+    correctIndices[q.id] = q.answerIndex;
+    const chosen = answers[q.id] !== undefined ? Number(answers[q.id]) : Number(answers[idx]);
+    if (chosen === q.answerIndex) score += 1;
+  });
+
+  const maxMarks = subjObj.questions.length; // 15
+  const percentage = Number(((score / maxMarks) * 100).toFixed(1));
+
+  db.assignmentScores = db.assignmentScores || [];
+  // Replace if already submitted today for same subject
+  db.assignmentScores = db.assignmentScores.filter(
+    (a) => !(a.studentId.toUpperCase() === student.id.toUpperCase() && a.date === today && a.subject === subject)
+  );
+  const record = {
+    id: `ASGN-${Date.now()}`,
+    studentId: student.id,
+    studentName: student.name,
+    grade: student.grade,
+    board: assignment.board,
+    date: today,
+    subject,
+    score,
+    maxMarks,
+    percentage,
+    submittedAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'short' })
+  };
+  db.assignmentScores.unshift(record);
+
+  // Recompute cumulative student assignment stats for the circular activity ring
+  const allMine = db.assignmentScores.filter((a) => a.studentId.toUpperCase() === student.id.toUpperCase());
+  const totalScore = allMine.reduce((sum, a) => sum + a.score, 0);
+  const totalMax = allMine.reduce((sum, a) => sum + a.maxMarks, 0);
+  student.assignmentStats = {
+    totalScore,
+    totalMax,
+    averagePct: totalMax > 0 ? Number(((totalScore / totalMax) * 100).toFixed(1)) : 0,
+    completedCount: allMine.length,
+    lastDate: today
+  };
+
+  writeDB(db);
+  res.json({
+    success: true,
+    record,
+    correctIndices,
+    assignmentStats: student.assignmentStats,
+    student: sanitizeStudent(student)
+  });
+});
+
+app.get('/api/admin/assignments', requireAdmin, (req, res) => {
+  const db = readDB();
+  const today = getTodayIST();
+  const allScores = db.assignmentScores || [];
+
+  const studentSummaries = (db.students || []).map((st) => {
+    const myToday = allScores.filter((a) => a.studentId.toUpperCase() === st.id.toUpperCase() && a.date === today);
+    const myAll = allScores.filter((a) => a.studentId.toUpperCase() === st.id.toUpperCase());
+    const todayScore = myToday.reduce((sum, a) => sum + a.score, 0);
+    const todayMax = myToday.reduce((sum, a) => sum + a.maxMarks, 0);
+    const avgPct = st.assignmentStats?.averagePct ?? (myAll.length > 0 ? Number(((myAll.reduce((s, a) => s + a.score, 0) / myAll.reduce((s, a) => s + a.maxMarks, 0)) * 100).toFixed(1)) : 0);
+
+    return {
+      studentId: st.id,
+      name: st.name,
+      photo: st.photo,
+      grade: st.grade,
+      board: st.board || 'Matric',
+      todayCompletedSubjects: myToday.length,
+      todayScore,
+      todayMax,
+      overallPct: avgPct,
+      totalAttempts: myAll.length,
+      todayRecords: myToday
+    };
+  });
+
+  res.json({
+    date: today,
+    totalScoresLogged: allScores.length,
+    studentSummaries,
+    recentAttempts: allScores.slice(0, 60)
+  });
 });
 
 // ----------------- CLOUD BACKUP, RESTORE & ANTI-WIPE AUDIT LOG -----------------
