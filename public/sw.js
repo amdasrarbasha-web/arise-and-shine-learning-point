@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v11 - Multi-Photo HW + Attendance Calendar + Siblings
-const CACHE_NAME = 'arise-shine-v11-complete';
+// Arise and Shine Learning Point Service Worker v12 - Mobile Clean + Student-Only Portal
+const CACHE_NAME = 'arise-shine-v12-mobile';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',

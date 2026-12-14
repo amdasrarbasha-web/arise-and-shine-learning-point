@@ -792,8 +792,8 @@ export default function StudentApp({
               </div>
             </div>
 
-            {/* Right: Apple Concentric Activity Rings & Quick KPI */}
-            <div className="flex items-center gap-6 shrink-0 bg-white/5 p-4 rounded-2xl border border-white/10">
+            {/* Right: Apple Concentric Activity Rings & Quick KPI (Mobile-Safe Stack) */}
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 shrink-0 bg-white/5 p-4 rounded-2xl border border-white/10 w-full md:w-auto">
               <AppleActivityRings 
                 attendance={attPct} 
                 discipline={s.behaviour?.score || 95} 
@@ -938,7 +938,7 @@ export default function StudentApp({
               <div className="flex justify-center">
                 <div className="max-w-sm w-full perspective-1000">
                   <div
-                    className={`w-full transition-transform duration-700 transform-style-3d cursor-pointer ${
+                    className={`w-full min-h-[220px] transition-transform duration-700 transform-style-3d cursor-pointer relative ${
                       isCardFlipped ? 'rotate-y-180' : ''
                     }`}
                     onClick={() => setIsCardFlipped(!isCardFlipped)}
