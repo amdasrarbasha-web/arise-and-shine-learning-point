@@ -36,6 +36,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import PhotoModal from './PhotoModal';
+import AttendanceCalendar from './AttendanceCalendar';
 import { apiFetch, subscribeToPushNotifications } from '../utils/api';
 
 export default function AdminApp({ 
@@ -63,6 +64,7 @@ export default function AdminApp({
   // Filter & Search
   const [searchQuery, setSearchQuery] = useState('');
   const [gradeFilter, setGradeFilter] = useState('All');
+  const [calendarStudentId, setCalendarStudentId] = useState('ASL-101');
 
   // Modals
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
@@ -1239,6 +1241,51 @@ export default function AdminApp({
             </div>
           </div>
 
+          {/* Interactive Student Attendance Calendar (Green = Present, Red = Absent) */}
+          {studentsList.length > 0 && (() => {
+            const calStudent = studentsList.find((s) => s.id === calendarStudentId) || studentsList[0];
+            return (
+              <div className="p-4 bg-slate-900/70 rounded-2xl border border-slate-800 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-black uppercase tracking-wider text-amber-400">
+                      Monthly Attendance Calendar (Click Any Date to Mark Present/Absent)
+                    </h4>
+                    <p className="text-[11px] text-slate-400">
+                      Green = Present • Red = Absent • Amber = Late/Leave
+                    </p>
+                  </div>
+                  <select
+                    value={calStudent.id}
+                    onChange={(e) => setCalendarStudentId(e.target.value)}
+                    className="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  >
+                    {studentsList.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.id} — {st.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <AttendanceCalendar
+                  history={calStudent.attendance?.recentHistory || []}
+                  onDayClick={async (dateStr, currentStatus) => {
+                    const nextStatus = currentStatus === 'Present' ? 'Absent' : 'Present';
+                    const res = await apiFetch(`/api/students/${calStudent.id}/attendance`, {
+                      method: 'PUT',
+                      body: JSON.stringify({ status: nextStatus, date: dateStr })
+                    });
+                    if (res.ok) {
+                      const data = await res.json();
+                      setStudentsList((prev) => prev.map((s) => (s.id === calStudent.id ? data.student : s)));
+                      showToast(`${calStudent.name}: ${dateStr} marked ${nextStatus}`);
+                    }
+                  }}
+                />
+              </div>
+            );
+          })()}
+
           <div className="space-y-3">
             {studentsList.map((st) => (
               <div 
@@ -1384,29 +1431,28 @@ export default function AdminApp({
 
                   <p className="text-xs text-slate-300 font-medium">"{hw.description}"</p>
 
-                  {hw.photoUrl && (
-                    <div className="flex items-center gap-2">
-                      <img
-                        src={hw.photoUrl}
-                        alt="Worksheet"
-                        className="w-12 h-12 rounded-xl object-cover border border-slate-700 cursor-pointer"
-                        onClick={() => {
-                          setModalPhoto(hw.photoUrl);
-                          setModalTitle(`Worksheet: ${hw.subject}`);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setModalPhoto(hw.photoUrl);
-                          setModalTitle(`Worksheet: ${hw.subject}`);
-                        }}
-                        className="text-xs text-amber-400 font-bold hover:underline"
-                      >
-                        Enlarge Picture
-                      </button>
-                    </div>
-                  )}
+                  {(() => {
+                    const imgs = Array.isArray(hw.photos) && hw.photos.length > 0
+                      ? hw.photos
+                      : (hw.photoUrl ? [hw.photoUrl] : []);
+                    if (imgs.length === 0) return null;
+                    return (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {imgs.map((imgSrc, idx) => (
+                          <img
+                            key={idx}
+                            src={imgSrc}
+                            alt={`Worksheet ${idx + 1}`}
+                            className="w-14 h-14 rounded-xl object-cover border border-slate-700 cursor-pointer hover:scale-105 transition"
+                            onClick={() => {
+                              setModalPhoto(imgSrc);
+                              setModalTitle(`Worksheet: ${hw.subject} (${idx + 1}/${imgs.length})`);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    );
+                  })()}
 
                   {hw.adminRemarks && (
                     <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-xs text-indigo-300">

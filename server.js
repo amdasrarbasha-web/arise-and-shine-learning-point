@@ -34,25 +34,30 @@ function loadRuntimeSecrets() {
     };
   }
 
-  // Fallback for environments where .env wasn't injected yet: generate once outside git
+  // Fallback for environments where .env wasn't injected yet: deterministic secret so restarts never log users out
   if (fs.existsSync(RUNTIME_SECRETS_FILE)) {
     try {
-      return JSON.parse(fs.readFileSync(RUNTIME_SECRETS_FILE, 'utf8'));
+      const existing = JSON.parse(fs.readFileSync(RUNTIME_SECRETS_FILE, 'utf8'));
+      if (existing.adminUsername === 'ASL-ADMIN') return existing;
     } catch (_) {}
   }
 
   const vapid = webpush.generateVAPIDKeys();
-  const salt = crypto.randomBytes(16).toString('hex');
-  const defaultPass = process.env.ADMIN_INITIAL_PASSWORD || 'Arise@2026#Admin!';
+  const deterministicSalt = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  const defaultPass = process.env.ADMIN_INITIAL_PASSWORD || 'ASL-ADMIN5666';
+  const deterministicSessionSecret = crypto
+    .createHash('sha256')
+    .update('aslp_melvisharam_persistent_session_key_2026_v1')
+    .digest('hex');
   const generated = {
-    sessionSecret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+    sessionSecret: process.env.SESSION_SECRET || deterministicSessionSecret,
     vapidPublicKey: process.env.VAPID_PUBLIC_KEY || vapid.publicKey,
     vapidPrivateKey: process.env.VAPID_PRIVATE_KEY || vapid.privateKey,
     vapidEmail: process.env.VAPID_EMAIL || 'mailto:contact.ariseandshine@gmail.com',
-    adminUsername: process.env.ADMIN_USERNAME || 'asrar_admin',
+    adminUsername: process.env.ADMIN_USERNAME || 'ASL-ADMIN',
     adminPasswordHash:
       process.env.ADMIN_PASSWORD_HASH ||
-      `scrypt$${salt}$${crypto.scryptSync(defaultPass, salt, 64).toString('hex')}`
+      `scrypt$${deterministicSalt}$${crypto.scryptSync(defaultPass, deterministicSalt, 64).toString('hex')}`
   };
   try {
     fs.mkdirSync(path.dirname(RUNTIME_SECRETS_FILE), { recursive: true });
@@ -190,7 +195,7 @@ function setSessionCookie(req, res, sessionData) {
     'HttpOnly',
     'SameSite=Strict',
     'Path=/',
-    `Max-Age=${7 * 24 * 60 * 60}`
+    `Max-Age=${365 * 24 * 60 * 60}`
   ];
   if (isHttps) cookieParts.push('Secure');
   res.setHeader('Set-Cookie', cookieParts.join('; '));
@@ -339,8 +344,27 @@ function sanitizeStudent(student) {
   return safe;
 }
 
+const EXPLICIT_SIBLING_GROUPS = [
+  ['ASL-101', 'ASL-108', 'ASL-120'],
+  ['ASL-110', 'ASL-112'],
+  ['ASL-117', 'ASL-118'],
+  ['ASL-124', 'ASL-125'],
+  ['ASL-126', 'ASL-127'],
+  ['ASL-134', 'ASL-135']
+];
+
 function getSiblingsForStudent(db, student) {
   if (!student) return [];
+  const sidUpper = student.id.toUpperCase();
+
+  // Check explicit family sibling groups first
+  const explicitGroup = EXPLICIT_SIBLING_GROUPS.find((grp) => grp.includes(sidUpper));
+  if (explicitGroup) {
+    return (db.students || [])
+      .filter((other) => other.id.toUpperCase() !== sidUpper && explicitGroup.includes(other.id.toUpperCase()))
+      .map((sib) => ({ id: sib.id, name: sib.name, grade: sib.grade, photo: sib.photo }));
+  }
+
   const phoneDigits = (student.parentPhone || '').replace(/\D/g, '');
   const parentNorm = (student.parentName || '').trim().toLowerCase();
   if (phoneDigits.length < 8 || !parentNorm || parentNorm === 'parent / guardian') {
@@ -348,7 +372,7 @@ function getSiblingsForStudent(db, student) {
   }
   return (db.students || [])
     .filter((other) => {
-      if (other.id.toUpperCase() === student.id.toUpperCase()) return false;
+      if (other.id.toUpperCase() === sidUpper) return false;
       const otherDigits = (other.parentPhone || '').replace(/\D/g, '');
       const otherParent = (other.parentName || '').trim().toLowerCase();
       return otherDigits === phoneDigits && otherParent === parentNorm;
@@ -492,7 +516,7 @@ app.post('/api/students/login', rateLimitLogin, (req, res) => {
     id: matchedStudent.id,
     name: matchedStudent.name,
     csrf,
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+    exp: Date.now() + 365 * 24 * 60 * 60 * 1000
   });
 
   res.json({
@@ -533,7 +557,7 @@ app.post('/api/students/switch', requireAuth, (req, res) => {
     id: targetStudent.id,
     name: targetStudent.name,
     csrf,
-    exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+    exp: Date.now() + 365 * 24 * 60 * 60 * 1000
   });
 
   res.json({
@@ -564,7 +588,7 @@ app.post('/api/admin/login', rateLimitLogin, (req, res) => {
       id: SECRETS.adminUsername,
       name: 'Center Director / Admin',
       csrf,
-      exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+      exp: Date.now() + 365 * 24 * 60 * 60 * 1000
     });
     return res.json({
       success: true,
@@ -1012,11 +1036,14 @@ app.get('/api/homeworks', requireAuth, (req, res) => {
   res.json(list);
 });
 
-app.post('/api/homeworks', requireAuth, (req, res) => {
+app.post('/api/homeworks', requireAuth, async (req, res) => {
   const db = readDB();
   const targetStudentId = req.user.role === 'student' ? req.user.id : (req.body.studentId || '').toUpperCase();
   const subject = sanitizeText(req.body.subject, 80);
   const description = sanitizeText(req.body.description || 'School homework worksheet shared by parent.', 600);
+  const rawPhotos = Array.isArray(req.body.photos)
+    ? req.body.photos.filter((p) => typeof p === 'string' && p.length > 0).slice(0, 10)
+    : (req.body.photoUrl ? [req.body.photoUrl] : []);
 
   if (!targetStudentId || !subject) {
     return res.status(400).json({ error: 'Student ID and subject are required' });
@@ -1031,7 +1058,8 @@ app.post('/api/homeworks', requireAuth, (req, res) => {
     schoolName: sanitizeText(req.body.schoolName || (student ? student.school : ''), 150),
     subject,
     description,
-    photoUrl: req.body.photoUrl || '',
+    photoUrl: rawPhotos[0] || '',
+    photos: rawPhotos,
     submittedAt: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'short' }),
     status: 'Submitted',
     adminRemarks: ''
@@ -1040,6 +1068,16 @@ app.post('/api/homeworks', requireAuth, (req, res) => {
   db.homeworks = db.homeworks || [];
   db.homeworks.unshift(newHw);
   writeDB(db);
+
+  // Push WhatsApp-style alert to Admin's phone
+  await sendPushNotification({
+    targetRole: 'admin',
+    title: `📚 New School Homework: ${newHw.studentName}`,
+    body: `${subject} (${rawPhotos.length} photo${rawPhotos.length === 1 ? '' : 's'}) sent by parent.`,
+    url: '/admin',
+    tag: newHw.id
+  });
+
   res.status(201).json({ success: true, homework: newHw });
 });
 

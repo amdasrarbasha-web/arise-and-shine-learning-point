@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v10 - Realistic Studio Portraits + Left Chest Logo
-const CACHE_NAME = 'arise-shine-v10-realistic';
+// Arise and Shine Learning Point Service Worker v11 - Multi-Photo HW + Attendance Calendar + Siblings
+const CACHE_NAME = 'arise-shine-v11-complete';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',

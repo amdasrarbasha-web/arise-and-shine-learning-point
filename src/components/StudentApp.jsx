@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { apiFetch, subscribeToPushNotifications } from '../utils/api';
+import AttendanceCalendar from './AttendanceCalendar';
 import { 
   School, 
   Calendar, 
@@ -178,12 +179,15 @@ export default function StudentApp({
   const [isIdCardModalOpen, setIsIdCardModalOpen] = useState(false);
   const [isCardFlipped, setIsCardFlipped] = useState(false);
 
-  // Homework submission
+  // Homework submission (Parent sends school homework with multiple photos to Admin)
   const [hwFilterSubject, setHwFilterSubject] = useState('All');
   const [selectedWorksheetPhoto, setSelectedWorksheetPhoto] = useState(null);
-  const [uploadHwId, setUploadHwId] = useState(null);
+  const [hwSubjectInput, setHwSubjectInput] = useState('');
   const [hwNotesInput, setHwNotesInput] = useState('');
+  const [hwPhotos, setHwPhotos] = useState([]);
+  const [hwSuccessMsg, setHwSuccessMsg] = useState('');
   const [isSubmittingHw, setIsSubmittingHw] = useState(false);
+  const lastAnnIdRef = useRef(null);
 
   // Feedback form
   const [feedbackSubject, setFeedbackSubject] = useState('Leave Request');
@@ -260,7 +264,22 @@ export default function StudentApp({
         setCurrentStudent(studData);
         if (onStudentUpdate) onStudentUpdate(studData);
       }
-      if (annRes.ok) setAnnouncementsList(await annRes.json());
+      if (annRes.ok) {
+        const anns = await annRes.json();
+        if (anns.length > 0) {
+          if (lastAnnIdRef.current && lastAnnIdRef.current !== anns[0].id && 'Notification' in window && Notification.permission === 'granted') {
+            const title = `📢 ${anns[0].title}`;
+            const body = anns[0].content?.slice(0, 120) || 'New announcement from Arise & Shine.';
+            if ('serviceWorker' in navigator) {
+              navigator.serviceWorker.ready.then((reg) => reg.showNotification(title, { body, icon: '/icon-192.png' })).catch(() => {});
+            } else {
+              new Notification(title, { body, icon: '/icon-192.png' });
+            }
+          }
+          lastAnnIdRef.current = anns[0].id;
+        }
+        setAnnouncementsList(anns);
+      }
       if (hwRes.ok) setHomeworksList(await hwRes.json());
       if (fbRes.ok) setFeedbacksList(await fbRes.json());
     } catch (err) {
@@ -357,27 +376,52 @@ export default function StudentApp({
     });
   };
 
-  const handleUploadHomeworkWorksheet = async (hwId, file) => {
-    if (!file) return;
+  const handleSelectHwPhotos = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
     try {
-      const base64Data = await processImageFile(file);
+      const processed = await Promise.all(files.slice(0, 8).map((f) => processImageFile(f)));
+      setHwPhotos((prev) => [...prev, ...processed].slice(0, 10));
+    } catch {
+      alert('Could not read one or more photos.');
+    }
+    e.target.value = '';
+  };
+
+  const handleSendSchoolHomework = async (e) => {
+    e.preventDefault();
+    if (!hwSubjectInput.trim()) {
+      alert('Please enter the Subject name (e.g. Maths, Science).');
+      return;
+    }
+    setIsSubmittingHw(true);
+    setHwSuccessMsg('');
+    try {
       const res = await apiFetch('/api/homeworks', {
         method: 'POST',
         body: JSON.stringify({
           studentId: s.id,
-          subject: 'Homework Worksheet',
-          photoUrl: base64Data,
-          description: hwNotesInput || 'Completed worksheet photo attached.'
+          subject: hwSubjectInput.trim(),
+          description: hwNotesInput.trim() || 'School homework shared by parent.',
+          photos: hwPhotos,
+          photoUrl: hwPhotos[0] || ''
         })
       });
       if (res.ok) {
         triggerCelebration();
-        setUploadHwId(null);
+        setHwSubjectInput('');
         setHwNotesInput('');
+        setHwPhotos([]);
+        setHwSuccessMsg('School homework sent to Admin with all photos!');
         fetchStudentData(s.id);
+        setTimeout(() => setHwSuccessMsg(''), 5000);
+      } else {
+        alert('Failed to send homework.');
       }
-    } catch (err) {
-      alert('Failed to upload worksheet. Please try again.');
+    } catch {
+      alert('Failed to connect to server.');
+    } finally {
+      setIsSubmittingHw(false);
     }
   };
 
@@ -786,11 +830,11 @@ export default function StudentApp({
               <span>Campus Batch: <strong className="text-white">5:00 PM – 9:30 PM (Evening Batch)</strong></span>
             </div>
             <button
-              onClick={() => setIsIdCardModalOpen(true)}
+              onClick={() => setActiveTab('idcard')}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-neutral-950 font-black text-xs transition active:scale-95 shadow-md flex items-center gap-2 cursor-pointer"
             >
               <QrCode className="w-3.5 h-3.5" />
-              <span>Show Digital Student Pass (Apple Wallet)</span>
+              <span>View Virtual Student ID Card</span>
             </button>
           </div>
         </div>
@@ -879,6 +923,89 @@ export default function StudentApp({
 
             </div>
 
+            {/* Visible Virtual Student ID Card right on Overview */}
+            <div className="apple-glass-card p-6 border border-white/10">
+              <div className="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
+                <div className="flex items-center space-x-2">
+                  <IdCard className="w-4 h-4 text-amber-400" />
+                  <h3 className="text-sm font-extrabold uppercase tracking-wider text-white">
+                    Virtual Student ID Card
+                  </h3>
+                </div>
+                <span className="text-[10px] text-amber-400 font-mono">TAP CARD TO FLIP ↻</span>
+              </div>
+
+              <div className="flex justify-center">
+                <div className="max-w-sm w-full perspective-1000">
+                  <div
+                    className={`w-full transition-transform duration-700 transform-style-3d cursor-pointer ${
+                      isCardFlipped ? 'rotate-y-180' : ''
+                    }`}
+                    onClick={() => setIsCardFlipped(!isCardFlipped)}
+                  >
+                    <div className="w-full apple-wallet-pass rounded-3xl p-6 border border-white/20 shadow-2xl backface-hidden relative overflow-hidden animate-titanium-sheen">
+                      <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                        <div className="flex items-center space-x-2">
+                          <img src="/logo.png" alt="Logo" className="w-7 h-7 object-contain" />
+                          <div>
+                            <strong className="block text-xs font-black text-white tracking-wider font-heading">
+                              ARISE & SHINE
+                            </strong>
+                            <span className="text-[9px] uppercase tracking-widest text-amber-400 font-mono">
+                              Learning Point
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-mono text-neutral-400">VIRTUAL ID</span>
+                      </div>
+
+                      <div className="mt-5 flex items-center gap-4">
+                        <img
+                          src={s.photo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(s.name)}`}
+                          alt={s.name}
+                          className="w-16 h-16 rounded-2xl object-cover border border-white/20 shrink-0 bg-white"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="text-lg font-black text-white tracking-tight truncate font-heading">
+                            {s.name}
+                          </h3>
+                          <p className="text-xs text-amber-400 font-mono font-bold">{s.id}</p>
+                          <p className="text-[11px] text-neutral-400 mt-1">{s.grade} • {s.school}</p>
+                        </div>
+                      </div>
+
+                      <div className="mt-6 pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-neutral-400 font-mono">
+                        <span>PARENT: {s.parentName}</span>
+                        <span className="text-amber-400 font-bold">TAP TO FLIP ↻</span>
+                      </div>
+                    </div>
+
+                    <div className="w-full apple-wallet-pass rounded-3xl p-6 border border-white/20 shadow-2xl backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between">
+                      <div>
+                        <div className="text-xs font-black text-white uppercase tracking-wider mb-2">
+                          Official Tuition Identification
+                        </div>
+                        <p className="text-[11px] text-neutral-300 leading-relaxed">
+                          This credential confirms active academic enrollment at Arise & Shine Learning Point, Melvisharam.
+                        </p>
+                        <div className="mt-4 space-y-1 text-[11px] text-neutral-400">
+                          <div>Parent Contact: <strong className="text-white">{s.parentPhone || 'N/A'}</strong></div>
+                          <div>MRS IMRANA BEGUM: <strong className="text-white">6379840006</strong></div>
+                          <div>MD ASGHAR BASHA: <strong className="text-white">9842385666</strong></div>
+                        </div>
+                      </div>
+
+                      <div className="text-center pt-3 border-t border-white/10">
+                        <span className="text-[10px] text-amber-400 font-bold font-mono">
+                          TAP CARD TO FLIP FRONT ↻
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Campus Notice Board */}
             <div className="apple-glass-card p-6 border border-white/10">
               <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
@@ -930,6 +1057,9 @@ export default function StudentApp({
               </div>
             </div>
 
+            {/* Monthly Red/Green Attendance Calendar */}
+            <AttendanceCalendar history={s.attendance?.recentHistory || []} />
+
             {/* Session History List */}
             <div className="space-y-3">
               {(s.attendance?.recentHistory || []).map((h, idx) => (
@@ -953,46 +1083,138 @@ export default function StudentApp({
         )}
 
         {/* ============================================================
-            TAB: HOMEWORK & WORKSHEETS
+            TAB: HOMEWORK & WORKSHEETS (PARENTS SEND TO ADMIN + MULTI PHOTO)
         ============================================================ */}
         {activeTab === 'homework' && (
           <div className="apple-glass-card p-6 sm:p-8 border border-white/10 space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
               <div>
                 <h2 className="text-xl font-extrabold text-white tracking-tight font-heading">
-                  School Homework Supervision
+                  Send School Homework to Admin
                 </h2>
                 <p className="text-xs text-neutral-400 mt-0.5">
-                  Review homework assignments, upload completed solutions, and view tuition remarks.
+                  Upload photos of homework given by your child&apos;s school so our tuition faculty can supervise &amp; help complete it.
                 </p>
               </div>
             </div>
 
+            {/* Parent -> Admin Homework Submission Form */}
+            <form onSubmit={handleSendSchoolHomework} className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-4">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-400">
+                <Upload className="w-4 h-4" />
+                <span>Send School Homework (Multiple Photos Supported)</span>
+              </div>
+
+              {hwSuccessMsg && (
+                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 shrink-0" />
+                  <span>{hwSuccessMsg}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={hwSubjectInput}
+                  onChange={(e) => setHwSubjectInput(e.target.value)}
+                  placeholder="Subject (e.g. Maths, Science, English)"
+                  className="w-full px-4 py-3 bg-black/50 border border-white/15 rounded-xl text-white placeholder-neutral-500 text-xs focus:outline-none focus:border-amber-400"
+                  required
+                />
+                <label className="w-full px-4 py-3 bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 rounded-xl text-indigo-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition">
+                  <Camera className="w-4 h-4 text-amber-400" />
+                  <span>Add Homework Photos ({hwPhotos.length} selected)</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleSelectHwPhotos}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <textarea
+                value={hwNotesInput}
+                onChange={(e) => setHwNotesInput(e.target.value)}
+                placeholder="Homework instructions or notes from school (optional)..."
+                rows={2}
+                className="w-full px-4 py-3 bg-black/50 border border-white/15 rounded-xl text-white placeholder-neutral-500 text-xs focus:outline-none focus:border-amber-400"
+              />
+
+              {hwPhotos.length > 0 && (
+                <div className="flex flex-wrap gap-2.5">
+                  {hwPhotos.map((pUrl, i) => (
+                    <div key={i} className="relative w-20 h-20 rounded-xl overflow-hidden border border-white/20">
+                      <img src={pUrl} alt={`Homework ${i + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setHwPhotos((prev) => prev.filter((_, idx) => idx !== i))}
+                        className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/80 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isSubmittingHw}
+                className="px-6 py-3 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-neutral-950 font-black text-xs rounded-xl shadow-md transition active:scale-95 cursor-pointer flex items-center gap-2"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{isSubmittingHw ? 'Sending to Admin...' : 'Send Homework to Admin'}</span>
+              </button>
+            </form>
+
+            {/* Submitted Homework History */}
             {filteredHomeworks.length === 0 ? (
-              <p className="text-xs text-neutral-400 py-6 text-center">No homework worksheets assigned currently.</p>
+              <p className="text-xs text-neutral-400 py-4 text-center">No homework sent yet. Use the form above to send school homework to Admin.</p>
             ) : (
               <div className="space-y-4">
-                {filteredHomeworks.map((hw) => (
-                  <div key={hw.id} className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[10px] uppercase font-bold text-amber-400 tracking-wider block">
-                          {hw.subject}
+                {filteredHomeworks.map((hw) => {
+                  const imgs = Array.isArray(hw.photos) && hw.photos.length > 0
+                    ? hw.photos
+                    : (hw.photoUrl ? [hw.photoUrl] : []);
+                  return (
+                    <div key={hw.id} className="p-5 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <span className="text-[10px] uppercase font-bold text-amber-400 tracking-wider block">
+                            {hw.subject}
+                          </span>
+                          <h4 className="text-sm font-bold text-white mt-0.5">{hw.submittedAt || hw.dueDate || 'Submitted'}</h4>
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                          {hw.status || 'Submitted'}
                         </span>
-                        <h4 className="text-sm font-bold text-white mt-0.5">{hw.title}</h4>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-neutral-300">
-                        Due: {hw.dueDate}
-                      </span>
+                      <p className="text-xs text-neutral-300 leading-relaxed">{hw.description}</p>
+
+                      {imgs.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {imgs.map((imgSrc, idx) => (
+                            <img
+                              key={idx}
+                              src={imgSrc}
+                              alt={`Worksheet ${idx + 1}`}
+                              onClick={() => setSelectedWorksheetPhoto(imgSrc)}
+                              className="w-20 h-20 rounded-xl object-cover border border-white/20 cursor-pointer hover:scale-105 transition"
+                            />
+                          ))}
+                        </div>
+                      )}
+
+                      {(hw.adminRemarks || hw.teacherRemark) && (
+                        <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-300">
+                          <strong>Tuition Faculty Feedback:</strong> {hw.adminRemarks || hw.teacherRemark}
+                        </div>
+                      )}
                     </div>
-                    <p className="text-xs text-neutral-300 leading-relaxed">{hw.description}</p>
-                    {hw.teacherRemark && (
-                      <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-300">
-                        <strong>Tuition Faculty Feedback:</strong> {hw.teacherRemark}
-                      </div>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1171,7 +1393,7 @@ export default function StudentApp({
                   <Phone className="w-5 h-5" />
                 </div>
                 <div>
-                  <strong className="block text-sm text-white font-bold">Call Center Primary</strong>
+                  <strong className="block text-sm text-white font-bold">MRS IMRANA BEGUM</strong>
                   <span className="text-xs text-emerald-400 font-mono font-bold">6379840006</span>
                 </div>
               </a>
@@ -1184,7 +1406,7 @@ export default function StudentApp({
                   <Phone className="w-5 h-5" />
                 </div>
                 <div>
-                  <strong className="block text-sm text-white font-bold">Call Center Secondary</strong>
+                  <strong className="block text-sm text-white font-bold">MD ASGHAR BASHA</strong>
                   <span className="text-xs text-emerald-400 font-mono font-bold">9842385666</span>
                 </div>
               </a>
@@ -1399,6 +1621,12 @@ export default function StudentApp({
         </div>
       </div>
 
+      <PhotoModal
+        isOpen={!!selectedWorksheetPhoto}
+        onClose={() => setSelectedWorksheetPhoto(null)}
+        photoUrl={selectedWorksheetPhoto}
+        title="School Homework Photo"
+      />
     </div>
   );
 }
