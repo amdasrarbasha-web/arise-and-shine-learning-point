@@ -36,9 +36,31 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
+export function isNativeAndroidApp() {
+  if (typeof window === 'undefined') return false;
+  return Boolean(window.AriseNativeApp) || (navigator.userAgent || '').includes('AriseAndShineNativeApp');
+}
+
+export function triggerNativeNotification(title, body) {
+  try {
+    if (typeof window !== 'undefined' && window.AriseNativeApp?.showNotification) {
+      window.AriseNativeApp.showNotification(title, body);
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
 export async function subscribeToPushNotifications() {
+  if (isNativeAndroidApp()) {
+    try {
+      window.AriseNativeApp?.requestNotificationPermission?.();
+    } catch (e) {}
+    return { supported: true, granted: true, subscribed: true, native: true };
+  }
+
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-    return { supported: false, error: 'Push notifications are not supported on this browser.' };
+    return { supported: false, error: 'Notifications are not supported on this device.' };
   }
 
   const permission = await Notification.requestPermission();

@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v16 - Instant Enrollment Assignments & Pending Reminders
-const CACHE_NAME = 'arise-shine-v16-remind';
+// Arise and Shine Learning Point Service Worker v17 - Native Android App Bridge & Safe Area
+const CACHE_NAME = 'arise-shine-v17-native';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',

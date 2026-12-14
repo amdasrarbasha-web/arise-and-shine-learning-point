@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { apiFetch, subscribeToPushNotifications } from '../utils/api';
+import { apiFetch, subscribeToPushNotifications, isNativeAndroidApp, triggerNativeNotification } from '../utils/api';
 import AttendanceCalendar from './AttendanceCalendar';
 import { 
   School, 
@@ -186,6 +186,9 @@ export default function StudentApp({
 
   // Push Notification status
   const [pushStatus, setPushStatus] = useState(() => {
+    if (isNativeAndroidApp()) {
+      return window.AriseNativeApp?.hasNotificationPermission?.() === false ? 'prompt' : 'subscribed';
+    }
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
       return 'granted';
     }
@@ -231,6 +234,9 @@ export default function StudentApp({
     if (result.subscribed) {
       setPushStatus('subscribed');
       setPushFeedback('Phone notifications active! You will receive instant popups.');
+      if (result.native) {
+        triggerNativeNotification('Arise & Shine Alerts Active 🔔', 'You will receive instant alerts for Assignments, Announcements & Fees.');
+      }
     } else {
       setPushFeedback(result.error || 'Could not enable notifications.');
     }
