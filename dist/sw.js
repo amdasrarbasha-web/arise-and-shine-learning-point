@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v13 - In-Place 3D ID Card Flip
-const CACHE_NAME = 'arise-shine-v13-inplace';
+// Arise and Shine Learning Point Service Worker v14 - ID Card CSS Position Fix
+const CACHE_NAME = 'arise-shine-v14-idcard';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',
