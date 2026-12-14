@@ -37,7 +37,7 @@ import {
 } from 'lucide-react';
 import PhotoModal from './PhotoModal';
 import AttendanceCalendar from './AttendanceCalendar';
-import { apiFetch, subscribeToPushNotifications } from '../utils/api';
+import { apiFetch, subscribeToPushNotifications, isNativeAndroidApp, registerNativeDeviceToken } from '../utils/api';
 
 export default function AdminApp({ 
   isAdminLoggedIn, 
@@ -175,6 +175,9 @@ export default function AdminApp({
   useEffect(() => {
     if (isAdminLoggedIn) {
       fetchAllData();
+      if (isNativeAndroidApp()) {
+        registerNativeDeviceToken();
+      }
     }
   }, [isAdminLoggedIn]);
 

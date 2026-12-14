@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v17 - Native Android App Bridge & Safe Area
-const CACHE_NAME = 'arise-shine-v17-native';
+// Arise and Shine Learning Point Service Worker v18 - Native Android Background Notifications
+const CACHE_NAME = 'arise-shine-v18-bgnotif';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',

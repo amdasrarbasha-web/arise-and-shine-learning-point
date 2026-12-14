@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { apiFetch, subscribeToPushNotifications, isNativeAndroidApp, triggerNativeNotification } from '../utils/api';
+import { apiFetch, subscribeToPushNotifications, isNativeAndroidApp, triggerNativeNotification, registerNativeDeviceToken } from '../utils/api';
 import AttendanceCalendar from './AttendanceCalendar';
 import { 
   School, 
@@ -205,6 +205,12 @@ export default function StudentApp({
   }, [siblings]);
 
   const s = currentStudent;
+
+  useEffect(() => {
+    if (s?.id && isNativeAndroidApp()) {
+      registerNativeDeviceToken();
+    }
+  }, [s?.id]);
 
   const handleSwitchSibling = async (targetStudentId) => {
     if (!targetStudentId || isSwitchingSibling) return;

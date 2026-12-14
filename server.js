@@ -628,6 +628,120 @@ app.post('/api/push/subscribe', requireAuth, (req, res) => {
   res.json({ success: true, message: 'Device subscribed for real-time notifications.' });
 });
 
+// ----------------- NATIVE ANDROID BACKGROUND NOTIFICATIONS -----------------
+function hashDeviceToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+
+app.post('/api/mobile/device-token', requireAuth, (req, res) => {
+  const db = readDB();
+  db.mobileDeviceTokens = db.mobileDeviceTokens || [];
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashDeviceToken(rawToken);
+
+  // Keep at most 10 tokens per userId to prevent unbounded growth
+  const existingOthers = db.mobileDeviceTokens.filter((t) => t.userId !== req.user.id);
+  const mine = db.mobileDeviceTokens.filter((t) => t.userId === req.user.id).slice(0, 9);
+  db.mobileDeviceTokens = [
+    { tokenHash, userId: req.user.id, role: req.user.role, createdAt: new Date().toISOString() },
+    ...mine,
+    ...existingOthers
+  ].slice(0, 500);
+
+  writeDB(db);
+  res.json({ success: true, deviceToken: rawToken, userId: req.user.id, role: req.user.role });
+});
+
+app.get('/api/mobile/notifications', (req, res) => {
+  const auth = req.headers.authorization || '';
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!bearer) {
+    return res.status(401).json({ error: 'Missing device token' });
+  }
+
+  const db = readDB();
+  const tokenHash = hashDeviceToken(bearer);
+  const record = (db.mobileDeviceTokens || []).find((t) => t.tokenHash === tokenHash);
+  if (!record) {
+    return res.status(401).json({ error: 'Invalid or expired device token' });
+  }
+
+  const notifications = [];
+  const today = getTodayIST();
+
+  if (record.role === 'student') {
+    const st = (db.students || []).find((s) => s.id.toUpperCase() === record.userId.toUpperCase());
+    if (st) {
+      // 1. Latest announcements
+      (db.announcements || []).slice(0, 3).forEach((ann) => {
+        notifications.push({
+          id: `ann-${ann.id}`,
+          title: `Announcement: ${ann.title}`,
+          body: (ann.content || '').slice(0, 140)
+        });
+      });
+
+      // 2. Pending daily MCQ assignments
+      const asgn = getDailyAssignmentForStudent(st, today);
+      const expected = asgn.subjects.length;
+      const done = (db.assignmentScores || []).filter(
+        (a) => a.studentId.toUpperCase() === st.id.toUpperCase() && a.date === today
+      ).length;
+      if (done < expected) {
+        notifications.push({
+          id: `asgn-${today}-${st.id}-${done}`,
+          title: `Daily Assignment Pending (${st.name}) 📚`,
+          body: `${done}/${expected} subjects completed today (${asgn.board} Class ${asgn.classNum}). Please complete today's 15-mark MCQs!`
+        });
+      }
+
+      // 3. Unpaid fee alert
+      if ((st.fee?.status || '').toUpperCase() !== 'PAID') {
+        notifications.push({
+          id: `fee-${st.id}-${st.fee?.nextDueDate || today}`,
+          title: `Tuition Fee Pending (${st.name})`,
+          body: `Monthly tuition fee (₹${st.fee?.monthlyFee || 1500}) is pending. Please clear at your earliest convenience.`
+        });
+      }
+
+      // 4. Faculty replies on student's feedbacks/leaves
+      (db.feedbacks || [])
+        .filter((f) => f.studentId.toUpperCase() === st.id.toUpperCase() && f.adminReply)
+        .slice(0, 3)
+        .forEach((f) => {
+          notifications.push({
+            id: `reply-${f.id}-${f.status}`,
+            title: `Faculty Replied: ${f.category}`,
+            body: f.adminReply.slice(0, 140)
+          });
+        });
+    }
+  } else if (record.role === 'admin') {
+    // 1. Pending leave / parent queries
+    (db.feedbacks || [])
+      .filter((f) => f.status === 'Pending')
+      .slice(0, 5)
+      .forEach((f) => {
+        notifications.push({
+          id: `adm-fb-${f.id}`,
+          title: `New ${f.category} from ${f.studentName}`,
+          body: (f.message || '').slice(0, 140)
+        });
+      });
+
+    // 2. Recent parent-submitted homeworks
+    (db.homeworks || []).slice(0, 3).forEach((hw) => {
+      notifications.push({
+        id: `adm-hw-${hw.id}`,
+        title: `Homework Submitted: ${hw.studentName || hw.studentId}`,
+        body: `${hw.subject || 'School Homework'} — ${(hw.title || hw.description || 'Photo uploaded').slice(0, 120)}`
+      });
+    });
+  }
+
+  res.json({ notifications });
+});
+
 // ----------------- STUDENTS CRUD (STRICTLY PROTECTED) -----------------
 app.get('/api/students', requireAdmin, (req, res) => {
   const db = readDB();

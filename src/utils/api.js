@@ -51,10 +51,26 @@ export function triggerNativeNotification(title, body) {
   return false;
 }
 
+export async function registerNativeDeviceToken() {
+  if (!isNativeAndroidApp()) return false;
+  try {
+    const res = await apiFetch('/api/mobile/device-token', { method: 'POST', body: JSON.stringify({}) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.deviceToken && window.AriseNativeApp?.setDeviceToken) {
+        window.AriseNativeApp.setDeviceToken(data.deviceToken);
+        return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+
 export async function subscribeToPushNotifications() {
   if (isNativeAndroidApp()) {
     try {
       window.AriseNativeApp?.requestNotificationPermission?.();
+      await registerNativeDeviceToken();
     } catch (e) {}
     return { supported: true, granted: true, subscribed: true, native: true };
   }
