@@ -17,6 +17,7 @@ export default function App() {
 
   // Authenticated states (verified via secure HttpOnly server session)
   const [activeStudent, setActiveStudent] = useState(null);
+  const [siblingsList, setSiblingsList] = useState([]);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
 
   // Mobile App Install Modal & PWA deferred prompt
@@ -123,6 +124,7 @@ export default function App() {
           setIsAdminLoggedIn(true);
         } else if (data.role === 'student' && data.student) {
           setActiveStudent(data.student);
+          setSiblingsList(data.siblings || []);
         }
       })
       .catch(err => console.error('Session check failed:', err));
@@ -138,15 +140,17 @@ export default function App() {
     }
   };
 
-  const handleStudentLogin = (stud, csrf) => {
+  const handleStudentLogin = (stud, csrf, siblings = []) => {
     if (csrf) setCsrfToken(csrf);
     setActiveStudent(stud);
+    setSiblingsList(siblings || []);
   };
 
   const handleStudentLogout = async () => {
     await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setCsrfToken('');
     setActiveStudent(null);
+    setSiblingsList([]);
   };
 
   const handleAdminLoginState = async (isLoggedIn, csrf) => {
@@ -218,6 +222,7 @@ export default function App() {
         {currentPortal === 'student' ? (
           <StudentApp
             student={activeStudent}
+            siblings={siblingsList}
             onLogout={handleStudentLogout}
             onLoginSuccess={handleStudentLogin}
             onStudentUpdate={setActiveStudent}

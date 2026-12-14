@@ -285,7 +285,7 @@ export default function AdminApp({
     }
   };
 
-  // Save changes from Edit Student Profile Modal
+  // Save changes from Edit Student Profile Modal (every detail editable)
   const handleSaveEditStudent = async (e) => {
     e.preventDefault();
     if (!editingStudent) return;
@@ -295,25 +295,40 @@ export default function AdminApp({
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          newId: editingStudent.newId || editingStudent.id,
           name: editingStudent.name,
-          password: editingStudent.password,
+          gender: editingStudent.gender,
+          password: editingStudent.newPassword || editingStudent.password || '',
           grade: editingStudent.grade,
           school: editingStudent.school,
+          rollNo: editingStudent.rollNo,
+          joinDate: editingStudent.joinDate,
           parentName: editingStudent.parentName,
           parentPhone: editingStudent.parentPhone,
+          studentPhone: editingStudent.studentPhone,
           monthlyFee: Number(editingStudent.monthlyFee),
+          feeStatus: editingStudent.feeStatus ?? editingStudent.fee?.status,
+          paymentMode: editingStudent.paymentMode ?? editingStudent.fee?.paymentMode,
+          nextDueDate: editingStudent.nextDueDate ?? editingStudent.fee?.nextDueDate,
+          totalClasses: editingStudent.totalClasses ?? editingStudent.attendance?.totalClasses,
+          attendedClasses: editingStudent.attendedClasses ?? editingStudent.attendance?.attendedClasses,
+          todayStatus: editingStudent.todayStatus ?? editingStudent.attendance?.todayStatus,
+          behaviourScore: editingStudent.behaviourScore ?? editingStudent.behaviour?.score,
+          behaviourGrade: editingStudent.behaviourGrade ?? editingStudent.behaviour?.grade,
+          teacherRemarks: editingStudent.teacherRemarks ?? editingStudent.behaviour?.teacherRemarks,
           photo: editingStudent.photo,
         }),
       });
 
       if (res.ok) {
         const data = await res.json();
-        setStudentsList(studentsList.map((s) => (s.id === data.student.id ? data.student : s)));
+        setStudentsList(studentsList.map((s) => (s.id === editingStudent.id ? data.student : s)));
         notifyStudentSync(data.student.id);
         setEditingStudent(null);
-        showToast(`Profile updated for ${data.student.name}!`);
+        showToast(`All details updated for ${data.student.name}!`);
       } else {
-        alert('Could not update student.');
+        const err = await res.json().catch(() => ({}));
+        alert(err.error || 'Could not update student.');
       }
     } catch (err) {
       alert('Error saving student profile.');
@@ -1611,85 +1626,237 @@ export default function AdminApp({
         </div>
       )}
 
-      {/* EDIT STUDENT PROFILE MODAL */}
+      {/* EDIT STUDENT PROFILE MODAL (ALL DETAILS) */}
       {editingStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="bg-[#0e162b] rounded-3xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-slate-700 shadow-2xl text-white">
+          <div className="bg-[#0e162b] rounded-3xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-slate-700 shadow-2xl text-white">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
-              <h3 className="font-black text-base text-white font-heading">Edit {editingStudent.name} ({editingStudent.id})</h3>
+              <h3 className="font-black text-base text-white font-heading">Edit Every Detail: {editingStudent.name} ({editingStudent.id})</h3>
               <button onClick={() => setEditingStudent(null)} className="p-1 text-slate-400 hover:text-white cursor-pointer">✕</button>
             </div>
 
             <form onSubmit={handleSaveEditStudent} className="space-y-3 text-xs">
-              <div>
-                <label className="font-bold text-slate-300 block mb-1">Student Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={editingStudent.name}
-                  onChange={(e) => setEditingStudent({ ...editingStudent, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-300 block mb-1">Password</label>
-                <input
-                  type="text"
-                  value={editingStudent.password}
-                  onChange={(e) => setEditingStudent({ ...editingStudent, password: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-mono text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
-                  <label className="font-bold text-slate-300 block mb-1">Grade / Class</label>
+                  <label className="font-bold text-slate-300 block mb-1">Student ID</label>
                   <input
                     type="text"
-                    value={editingStudent.grade}
-                    onChange={(e) => setEditingStudent({ ...editingStudent, grade: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    required
+                    value={editingStudent.newId ?? editingStudent.id}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, newId: e.target.value.toUpperCase() })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-mono font-bold text-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
                 </div>
-                <div>
-                  <label className="font-bold text-slate-300 block mb-1">Monthly Tuition Fee (₹)</label>
+                <div className="sm:col-span-2">
+                  <label className="font-bold text-slate-300 block mb-1">Student Full Name</label>
                   <input
-                    type="number"
-                    value={editingStudent.monthlyFee}
-                    onChange={(e) => setEditingStudent({ ...editingStudent, monthlyFee: e.target.value })}
+                    type="text"
+                    required
+                    value={editingStudent.name}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, name: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="font-bold text-slate-300 block mb-1">School</label>
-                <input
-                  type="text"
-                  value={editingStudent.school}
-                  onChange={(e) => setEditingStudent({ ...editingStudent, school: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                />
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label className="font-bold text-slate-300 block mb-1">Gender</label>
+                  <select
+                    value={editingStudent.gender || 'Male'}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, gender: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-slate-300 block mb-1">Class / Grade</label>
+                  <input
+                    type="text"
+                    value={editingStudent.grade || ''}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, grade: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-300 block mb-1">Roll No</label>
+                  <input
+                    type="text"
+                    value={editingStudent.rollNo || ''}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, rollNo: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-mono text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-300 block mb-1">Join Date</label>
+                  <input
+                    type="date"
+                    value={editingStudent.joinDate || ''}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, joinDate: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label className="font-bold text-slate-300 block mb-1">School</label>
+                  <input
+                    type="text"
+                    value={editingStudent.school || ''}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, school: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-300 block mb-1">Reset Portal Password (Optional)</label>
+                  <input
+                    type="text"
+                    placeholder="Leave blank to keep existing password"
+                    value={editingStudent.newPassword || ''}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, newPassword: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-mono text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label className="font-bold text-slate-300 block mb-1">Parent Name</label>
                   <input
                     type="text"
-                    value={editingStudent.parentName}
+                    value={editingStudent.parentName || ''}
                     onChange={(e) => setEditingStudent({ ...editingStudent, parentName: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-300 block mb-1">Parent Contact</label>
+                  <label className="font-bold text-slate-300 block mb-1">Parent Phone</label>
                   <input
                     type="text"
-                    value={editingStudent.parentPhone}
+                    value={editingStudent.parentPhone || ''}
                     onChange={(e) => setEditingStudent({ ...editingStudent, parentPhone: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-mono text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-slate-300 block mb-1">Student Phone</label>
+                  <input
+                    type="text"
+                    value={editingStudent.studentPhone || ''}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, studentPhone: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-mono text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-800">
+                <div>
+                  <label className="font-bold text-amber-300 block mb-1">Monthly Fee (₹)</label>
+                  <input
+                    type="number"
+                    value={editingStudent.monthlyFee ?? editingStudent.fee?.monthlyFee ?? 1200}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, monthlyFee: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-amber-300 block mb-1">Fee Status</label>
+                  <select
+                    value={editingStudent.feeStatus ?? editingStudent.fee?.status ?? 'PAID'}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, feeStatus: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  >
+                    <option value="PAID">PAID</option>
+                    <option value="UNPAID">UNPAID</option>
+                    <option value="PENDING">PENDING</option>
+                    <option value="OVERDUE">OVERDUE</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="font-bold text-amber-300 block mb-1">Payment Mode</label>
+                  <input
+                    type="text"
+                    value={editingStudent.paymentMode ?? editingStudent.fee?.paymentMode ?? 'Cash'}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, paymentMode: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-amber-300 block mb-1">Next Due Date</label>
+                  <input
+                    type="date"
+                    value={editingStudent.nextDueDate ?? editingStudent.fee?.nextDueDate ?? ''}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, nextDueDate: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800">
+                <div>
+                  <label className="font-bold text-emerald-300 block mb-1">Total Classes</label>
+                  <input
+                    type="number"
+                    value={editingStudent.totalClasses ?? editingStudent.attendance?.totalClasses ?? 1}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, totalClasses: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-emerald-300 block mb-1">Attended Classes</label>
+                  <input
+                    type="number"
+                    value={editingStudent.attendedClasses ?? editingStudent.attendance?.attendedClasses ?? 1}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, attendedClasses: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-emerald-300 block mb-1">Today Status</label>
+                  <select
+                    value={editingStudent.todayStatus ?? editingStudent.attendance?.todayStatus ?? 'Present'}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, todayStatus: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  >
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Late">Late</option>
+                    <option value="Leave">Leave</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-800">
+                <div>
+                  <label className="font-bold text-indigo-300 block mb-1">Behaviour Score</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={editingStudent.behaviourScore ?? editingStudent.behaviour?.score ?? 95}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, behaviourScore: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-indigo-300 block mb-1">Behaviour Grade</label>
+                  <input
+                    type="text"
+                    value={editingStudent.behaviourGrade ?? editingStudent.behaviour?.grade ?? 'A+'}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, behaviourGrade: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-indigo-300 block mb-1">Teacher Remarks</label>
+                  <input
+                    type="text"
+                    value={editingStudent.teacherRemarks ?? editingStudent.behaviour?.teacherRemarks ?? ''}
+                    onChange={(e) => setEditingStudent({ ...editingStudent, teacherRemarks: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
                   />
                 </div>
               </div>
@@ -1706,7 +1873,7 @@ export default function AdminApp({
                   type="submit"
                   className="px-5 py-2 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 rounded-xl font-black cursor-pointer shadow-md"
                 >
-                  Save Changes
+                  Save All Changes
                 </button>
               </div>
             </form>

@@ -149,6 +149,7 @@ function AppleActivityRings({ attendance = 94.4, discipline = 95, homework = 96,
 
 export default function StudentApp({ 
   student, 
+  siblings = [],
   onLogout, 
   onLoginSuccess, 
   onStudentUpdate,
@@ -157,6 +158,8 @@ export default function StudentApp({
   onOpenInstallModal 
 }) {
   const [currentStudent, setCurrentStudent] = useState(student);
+  const [siblingsState, setSiblingsState] = useState(siblings);
+  const [isSwitchingSibling, setIsSwitchingSibling] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
 
   // Login form state
@@ -201,7 +204,33 @@ export default function StudentApp({
     setCurrentStudent(student || null);
   }, [student]);
 
+  useEffect(() => {
+    setSiblingsState(siblings || []);
+  }, [siblings]);
+
   const s = currentStudent;
+
+  const handleSwitchSibling = async (targetStudentId) => {
+    if (!targetStudentId || isSwitchingSibling) return;
+    setIsSwitchingSibling(true);
+    try {
+      const res = await apiFetch('/api/students/switch', {
+        method: 'POST',
+        body: JSON.stringify({ targetStudentId })
+      });
+      const data = await res.json();
+      if (res.ok && data.student) {
+        setCurrentStudent(data.student);
+        setSiblingsState(data.siblings || []);
+        onLoginSuccess(data.student, data.csrfToken, data.siblings || []);
+        fetchStudentData(data.student.id);
+      }
+    } catch (err) {
+      console.error('Sibling switch failed:', err);
+    } finally {
+      setIsSwitchingSibling(false);
+    }
+  };
 
   const handleEnablePush = async () => {
     setPushFeedback('Activating phone alerts...');
@@ -282,7 +311,8 @@ export default function StudentApp({
         setLoginError(data.error || 'Invalid credentials. Please verify your Student ID & Password.');
       } else {
         setCurrentStudent(data.student);
-        onLoginSuccess(data.student, data.csrfToken);
+        setSiblingsState(data.siblings || []);
+        onLoginSuccess(data.student, data.csrfToken, data.siblings || []);
         fetchStudentData(data.student.id);
         triggerCelebration();
       }
@@ -600,6 +630,39 @@ export default function StudentApp({
 
       {/* Main Container */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
+
+        {/* Sibling Instant Switcher (ONLY shown when same parent name + phone has multiple children) */}
+        {siblingsState.length > 0 && (
+          <div className="apple-glass-card p-3.5 sm:p-4 border border-indigo-500/30 bg-indigo-500/5 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs">
+              <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-bold text-[10px] uppercase tracking-wider">
+                Family Account
+              </span>
+              <span className="text-neutral-300">
+                Switch Child Profile ({s.parentName}):
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {siblingsState.map((sib) => (
+                <button
+                  key={sib.id}
+                  type="button"
+                  disabled={isSwitchingSibling}
+                  onClick={() => handleSwitchSibling(sib.id)}
+                  className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-amber-400 hover:text-neutral-950 border border-white/15 text-xs font-bold text-white transition active:scale-95 flex items-center gap-2 cursor-pointer"
+                >
+                  <img
+                    src={sib.photo || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(sib.name)}`}
+                    alt={sib.name}
+                    className="w-5 h-5 rounded-full object-cover border border-white/20"
+                  />
+                  <span>{sib.name}</span>
+                  <span className="text-[10px] opacity-75 font-mono">({sib.id})</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* WhatsApp-Style Push Notification Opt-In Bar */}
         <div className="apple-glass-card p-3.5 sm:p-4 border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">

@@ -1,5 +1,5 @@
-// Arise and Shine Learning Point Service Worker v7 - Secure + Web Push Notifications
-const CACHE_NAME = 'arise-shine-v7-secure-push';
+// Arise and Shine Learning Point Service Worker v8 - Auto-Heal + Sibling Switch + Studio Photos
+const CACHE_NAME = 'arise-shine-v8-autoheal';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',

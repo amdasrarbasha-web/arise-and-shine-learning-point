@@ -222,7 +222,7 @@ function rateLimitLogin(req, res, next) {
   }
   entry.count += 1;
   loginAttempts.set(ip, entry);
-  if (entry.count > 20) {
+  if (entry.count > 80) {
     return res.status(429).json({ error: 'Too many login attempts. Please wait 15 minutes and try again.' });
   }
   next();
@@ -255,8 +255,17 @@ function requireAdmin(req, res, next) {
   });
 }
 
-// ----------------- DATABASE HELPERS -----------------
-function readDB() {
+// ----------------- CRASH-PROOFING & IN-MEMORY DB CACHE -----------------
+process.on('uncaughtException', (err) => {
+  console.error('[Auto-Heal Guard] Caught uncaughtException:', err.message);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('[Auto-Heal Guard] Caught unhandledRejection:', reason);
+});
+
+let dbCache = null;
+
+function loadDBFromDisk() {
   try {
     if (fs.existsSync(DB_FILE)) {
       return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
@@ -264,19 +273,29 @@ function readDB() {
       return JSON.parse(fs.readFileSync(BACKUP_FILE, 'utf8'));
     }
   } catch (err) {
-    console.error('Error reading DB');
+    console.error('Error reading DB from disk');
   }
   return { centerInfo: {}, students: [], announcements: [], homeworks: [], feedbacks: [], pushSubscriptions: [] };
 }
 
+function readDB() {
+  if (!dbCache) {
+    dbCache = loadDBFromDisk();
+  }
+  return dbCache;
+}
+
 function writeDB(data) {
+  dbCache = data;
   try {
     const payload = JSON.stringify(data, null, 2);
-    fs.writeFileSync(DB_FILE, payload, 'utf8');
+    const tmpFile = `${DB_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, payload, 'utf8');
+    fs.renameSync(tmpFile, DB_FILE);
     fs.writeFileSync(BACKUP_FILE, payload, 'utf8');
     return true;
   } catch (err) {
-    console.error('Error writing DB');
+    console.error('Error writing DB:', err.message);
     return false;
   }
 }
@@ -285,6 +304,28 @@ function sanitizeStudent(student) {
   if (!student) return null;
   const { password, passwordHash, ...safe } = student;
   return safe;
+}
+
+function getSiblingsForStudent(db, student) {
+  if (!student) return [];
+  const phoneDigits = (student.parentPhone || '').replace(/\D/g, '');
+  const parentNorm = (student.parentName || '').trim().toLowerCase();
+  if (phoneDigits.length < 8 || !parentNorm || parentNorm === 'parent / guardian') {
+    return [];
+  }
+  return (db.students || [])
+    .filter((other) => {
+      if (other.id.toUpperCase() === student.id.toUpperCase()) return false;
+      const otherDigits = (other.parentPhone || '').replace(/\D/g, '');
+      const otherParent = (other.parentName || '').trim().toLowerCase();
+      return otherDigits === phoneDigits && otherParent === parentNorm;
+    })
+    .map((sib) => ({
+      id: sib.id,
+      name: sib.name,
+      grade: sib.grade,
+      photo: sib.photo
+    }));
 }
 
 // ----------------- WEB PUSH ENGINE -----------------
@@ -325,6 +366,18 @@ async function sendPushNotification({ targetRole, targetUserId = null, title, bo
   }
 }
 
+// ----------------- HEALTH & AUTO-HEAL TELEMETRY -----------------
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'healthy',
+    pid: process.pid,
+    uptimeSeconds: Math.round(process.uptime()),
+    memoryMB: Math.round(process.memoryUsage().rss / 1024 / 1024),
+    autoHealRestarts: Number(process.env.AUTO_HEAL_RESTARTS || 0),
+    lastHealAt: process.env.LAST_HEAL_AT || null
+  });
+});
+
 // ----------------- PUBLIC CENTER INFO -----------------
 app.get('/api/center', (req, res) => {
   const db = readDB();
@@ -356,7 +409,8 @@ app.get('/api/auth/me', (req, res) => {
     authenticated: true,
     role: 'student',
     csrfToken: session.csrf,
-    student: sanitizeStudent(student)
+    student: sanitizeStudent(student),
+    siblings: getSiblingsForStudent(db, student)
   });
 });
 
@@ -411,7 +465,49 @@ app.post('/api/students/login', rateLimitLogin, (req, res) => {
   res.json({
     success: true,
     csrfToken: csrf,
-    student: sanitizeStudent(matchedStudent)
+    student: sanitizeStudent(matchedStudent),
+    siblings: getSiblingsForStudent(db, matchedStudent)
+  });
+});
+
+// Switch between sibling accounts (strictly verified same parentName + parentPhone)
+app.post('/api/students/switch', requireAuth, (req, res) => {
+  if (req.user.role !== 'student') {
+    return res.status(403).json({ error: 'Only student/parent sessions can switch sibling profiles.' });
+  }
+  const { targetStudentId } = req.body;
+  if (!targetStudentId) {
+    return res.status(400).json({ error: 'Target student ID is required.' });
+  }
+
+  const db = readDB();
+  const currentStudent = (db.students || []).find((s) => s.id.toUpperCase() === req.user.id.toUpperCase());
+  const allowedSiblings = getSiblingsForStudent(db, currentStudent);
+  const isAllowed = allowedSiblings.some((sib) => sib.id.toUpperCase() === targetStudentId.trim().toUpperCase());
+
+  if (!isAllowed) {
+    return res.status(403).json({ error: 'Forbidden: Target profile does not match the same parent name and phone number.' });
+  }
+
+  const targetStudent = (db.students || []).find((s) => s.id.toUpperCase() === targetStudentId.trim().toUpperCase());
+  if (!targetStudent) {
+    return res.status(404).json({ error: 'Sibling student not found.' });
+  }
+
+  const csrf = crypto.randomBytes(24).toString('hex');
+  setSessionCookie(req, res, {
+    role: 'student',
+    id: targetStudent.id,
+    name: targetStudent.name,
+    csrf,
+    exp: Date.now() + 7 * 24 * 60 * 60 * 1000
+  });
+
+  res.json({
+    success: true,
+    csrfToken: csrf,
+    student: sanitizeStudent(targetStudent),
+    siblings: getSiblingsForStudent(db, targetStudent)
   });
 });
 
@@ -572,20 +668,56 @@ app.put('/api/students/:id', requireAdmin, (req, res) => {
 
   const existing = db.students[idx];
   const updated = { ...existing };
-  if (req.body.name) updated.name = sanitizeText(req.body.name, 100);
-  if (req.body.grade) updated.grade = sanitizeText(req.body.grade, 80);
-  if (req.body.school) updated.school = sanitizeText(req.body.school, 150);
+
+  // Allow Admin to edit EVERY detail safely
+  if (req.body.newId && req.body.newId.trim().toUpperCase() !== existing.id.toUpperCase()) {
+    const targetNewId = sanitizeText(req.body.newId, 30).toUpperCase();
+    if (db.students.some((s, i) => i !== idx && s.id.toUpperCase() === targetNewId)) {
+      return res.status(400).json({ error: `Student ID "${targetNewId}" already exists.` });
+    }
+    updated.id = targetNewId;
+  }
+  if (req.body.name !== undefined) updated.name = sanitizeText(req.body.name, 100);
+  if (req.body.grade !== undefined) updated.grade = sanitizeText(req.body.grade, 80);
+  if (req.body.school !== undefined) updated.school = sanitizeText(req.body.school, 150);
   if (req.body.parentName !== undefined) updated.parentName = sanitizeText(req.body.parentName, 100);
   if (req.body.parentPhone !== undefined) updated.parentPhone = sanitizeText(req.body.parentPhone, 20);
-  if (req.body.rollNo) updated.rollNo = sanitizeText(req.body.rollNo, 30);
-  if (req.body.gender) updated.gender = sanitizeText(req.body.gender, 20);
+  if (req.body.studentPhone !== undefined) updated.studentPhone = sanitizeText(req.body.studentPhone, 20);
+  if (req.body.rollNo !== undefined) updated.rollNo = sanitizeText(req.body.rollNo, 30);
+  if (req.body.joinDate !== undefined) updated.joinDate = sanitizeText(req.body.joinDate, 20);
+  if (req.body.gender !== undefined) updated.gender = sanitizeText(req.body.gender, 20);
+  if (req.body.photo !== undefined && req.body.photo) updated.photo = req.body.photo;
   if (req.body.password && req.body.password.trim()) {
     updated.passwordHash = hashPassword(req.body.password.trim());
     delete updated.password;
   }
-  if (req.body.monthlyFee !== undefined) {
-    updated.fee = { ...(existing.fee || {}), monthlyFee: Number(req.body.monthlyFee) };
+
+  // Fee details
+  const nextFee = { ...(existing.fee || {}) };
+  if (req.body.monthlyFee !== undefined) nextFee.monthlyFee = Number(req.body.monthlyFee);
+  if (req.body.feeStatus !== undefined) nextFee.status = sanitizeText(req.body.feeStatus, 20).toUpperCase();
+  if (req.body.paymentMode !== undefined) nextFee.paymentMode = sanitizeText(req.body.paymentMode, 40);
+  if (req.body.nextDueDate !== undefined) nextFee.nextDueDate = sanitizeText(req.body.nextDueDate, 20);
+  if (req.body.lastPaidDate !== undefined) nextFee.lastPaidDate = sanitizeText(req.body.lastPaidDate, 20);
+  if (req.body.feeNotes !== undefined) nextFee.notes = sanitizeText(req.body.feeNotes, 300);
+  updated.fee = nextFee;
+
+  // Attendance details
+  const nextAtt = { ...(existing.attendance || {}) };
+  if (req.body.totalClasses !== undefined) nextAtt.totalClasses = Math.max(0, Number(req.body.totalClasses));
+  if (req.body.attendedClasses !== undefined) nextAtt.attendedClasses = Math.max(0, Number(req.body.attendedClasses));
+  if (req.body.todayStatus !== undefined) nextAtt.todayStatus = sanitizeText(req.body.todayStatus, 20);
+  if (nextAtt.totalClasses > 0) {
+    nextAtt.percentage = Number(((nextAtt.attendedClasses / nextAtt.totalClasses) * 100).toFixed(1));
   }
+  updated.attendance = nextAtt;
+
+  // Behaviour details
+  const nextBeh = { ...(existing.behaviour || {}) };
+  if (req.body.behaviourScore !== undefined) nextBeh.score = Number(req.body.behaviourScore);
+  if (req.body.behaviourGrade !== undefined) nextBeh.grade = sanitizeText(req.body.behaviourGrade, 10);
+  if (req.body.teacherRemarks !== undefined) nextBeh.teacherRemarks = sanitizeText(req.body.teacherRemarks, 500);
+  updated.behaviour = nextBeh;
 
   db.students[idx] = updated;
   writeDB(db);
